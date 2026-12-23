@@ -1,6 +1,6 @@
 {
-  "challenge_module": "Challenge",
-  "solution_module": "RandomZeros.Main",
+  "challenge_module": "RandomZerosChallenge",
+  "solution_module": "RandomZerosSolution",
   "theorem_names": [
     "RandomZeros.proposition2_9",
     "RandomZeros.existsUnique_isFockKernel",
@@ -28,6 +28,9 @@
     "RandomZeros.hasFastDecay_rpow",
     "RandomZeros.isFockBasis_rpow"
   ],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-  "enable_nanoda": false
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }

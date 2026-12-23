@@ -23,8 +23,7 @@ the weight `L φ` or a frame of normalized reproducing kernels (`IsFockSystem`),
 independent standard complex Gaussian variables on an arbitrary probability space.  The constants
 never depend on the system, except through the sampling constant `Cs` of a frame, nor on the
 probability space.  When the weight is `L φ`, the constant `Cs` must be the same for all `L`;
-this is
-implicit in the paper.
+this is implicit in the paper.
 
 Theorem 1.5 (a) of the paper is contained in `theorem1_2a`.  Theorem 4.1 is false as printed; the
 corrected version is `tendstoInDistribution_integral_log`, in `RandomZeros.CLT`.

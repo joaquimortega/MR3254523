@@ -36,3 +36,10 @@ name = "MarcoMassanedaOrtega"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Self-contained statements file and its solution, checked by the comparator (see comparator/).
+[[lean_lib]]
+name = "RandomZerosChallenge"
+
+[[lean_lib]]
+name = "RandomZerosSolution"
