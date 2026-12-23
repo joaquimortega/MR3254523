@@ -1,0 +1,272 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Inhomogeneous random zero sets (Buckley, Massaneda, Ortega-Cerdà 2014)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Buckley, X. Massaneda, J. Ortega-Cerdà,
+    "Inhomogeneous random zero sets", Indiana Univ. Math. J. 63 (2014), 739-781 (MR3254523).
+
+    Proved here: for a doubling measure μ = Δφ in the plane, the zeros of the Gaussian entire functions built with an
+    orthonormal basis, or with a frame of normalized reproducing kernels, of the Fock space of weight Lφ. Mean and
+    almost sure convergence of the smooth linear statistics (Theorem 1.2), two-sided estimate of the variance
+    (Theorem 1.3), large deviations (Theorem 1.5, Corollary 1.6), asymptotic normality for locally flat measures
+    (Theorem 1.7), and hole probabilities (Theorems 1.8, 1.9), with the weights |z|^α/2 as examples (Appendix A).
+    The results that the paper quotes and uses are proved too (Bergman kernel estimates, sampling sequences,
+    Edelman-Kostlan formula, covariance of the logarithms of Gaussian variables, the case used here of the central
+    limit theorem of Sodin-Tsirelson): there is no literature hypothesis.
+
+    Techniques. All the probabilistic theorems use the same interface, the estimates of the covariance kernel, so
+    they hold for bases and for frames. The covariance of log|ξ| and log|η| comes from Frullani's formula. The lower
+    bound for the variance has a new proof: every term of the series of the covariance is a nonnegative quadratic
+    form, and one of them is estimated with a Taylor expansion at the scale of the measure. The central limit theorem
+    is proved with a differential equation for the characteristic function.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is
+    fixed/inhomogeneous_random_zero_sets_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Inhomogeneous random zero sets"
+    authors: ["Jeremiah Buckley", "Xavier Massaneda", "Joaquim Ortega-Cerdà"]
+    id: "MR3254523"
+    type: "article"
+    location: "all the main theorems"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md: missing hypotheses in
+      Theorem 1.5 (b) and Corollary 1.6, the condition of Theorem 4.1, and a gap in the proof of the lower bound of
+      Theorem 1.3.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency, through AnalysisToolkit v0.3.0."
+  - id: "https://github.com/joaquimortega/MR2538941"
+    relationship: "builds-on"
+    note: "Bergman kernel of the weighted Fock space (WeightedFock/) and, from MR2006561, doubling measures (MarcoMassanedaOrtega/); copied, see the VENDORED files."
+
+classification:
+  arxiv: ["math.CV", "math.PR"]
+  msc2020: ["60G55", "30B20", "30H20", "60F05"]
+
+status:
+  scope: >-
+    Proved: all the main theorems of the paper. About 18200 lines in RandomZeros/ (48 files), without the
+    copied folders; no sorry, axiom or native_decide; 25 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "RandomZeros.proposition2_9"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.existsUnique_isFockKernel"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.exists_isFockBasis"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.isFockKernel_covKernel"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.exists_isSamplingWith"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.proposition2_12"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.proposition2_13"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.ae_gaf_entire"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.integral_gaf_mul_conj"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_2a"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_2b"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_3_upper"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_3_lower"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.variance_of_isLocallyFlat"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_5b"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.corollary1_6a"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.corollary1_6b"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.ae_tendsto_zeroMeasure"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_7"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_8"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_9a"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.theorem1_9b"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.isDoublingWeight_rpow_div_two"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.hasFastDecay_rpow"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RandomZeros.isFockBasis_rpow"
+      file: "RandomZeros/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Four independent referee agents reviewed definitions, statements and proof documents before the
+        implementation. Each agent worked in its own git worktree with a memory-capped build wrapper; a script
+        compared the reviewed statements at every merge.
+      cost:
+        wall_time: "about 5 hours (2026-12-23), pauses included"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Proof documents by modules (blueprint/); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers and quality pass: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Corollary 1.6 assumes that the boundary of U has measure zero, and Theorem 1.5 (b) that the integral of ψ is not
+    zero. The lower bound of Theorem 1.3 is for L large. Theorem 4.1 is stated with the condition of Sodin and
+    Tsirelson, since the printed one is false. In Definition 2.14 the radius R may depend on the centre. The sampling
+    constants are uniform in L. The theorems on large deviations are proved for bases as well as for frames, and
+    Theorem 1.8 follows from them, so Section 6 is not used. NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv5)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation, and the statements, the notebook and the corrected paper again at the end. The main
+    statements are checked by lake comparator against the self-contained RandomZerosChallenge.lean.
+
+alignment:
+  namespace: "RandomZeros"
+  note: "Definitions: RandomZeros/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

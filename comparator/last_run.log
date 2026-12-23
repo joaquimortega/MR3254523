@@ -1,0 +1,36 @@
+Resolving dependencies
+Building RandomZerosChallenge
+⚠ [18399/18401] Replayed RandomZerosChallenge
+warning: RandomZerosChallenge.lean:344:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:349:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:355:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:361:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:369:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:384:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:398:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:410:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:420:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:427:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:438:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:450:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:462:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:473:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:486:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:498:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:509:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:521:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:533:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:548:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:557:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:568:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:578:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:586:8: declaration uses `sorry`
+warning: RandomZerosChallenge.lean:595:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, RandomZeros.proposition2_9, RandomZeros.existsUnique_isFockKernel, RandomZeros.exists_isFockBasis, RandomZeros.isFockKernel_covKernel, RandomZeros.exists_isSamplingWith, RandomZeros.proposition2_12, RandomZeros.proposition2_13, RandomZeros.ae_gaf_entire, RandomZeros.integral_gaf_mul_conj, RandomZeros.theorem1_2a, RandomZeros.theorem1_2b, RandomZeros.theorem1_3_upper, RandomZeros.theorem1_3_lower, RandomZeros.variance_of_isLocallyFlat, RandomZeros.theorem1_5b, RandomZeros.corollary1_6a, RandomZeros.corollary1_6b, RandomZeros.ae_tendsto_zeroMeasure, RandomZeros.theorem1_7, RandomZeros.theorem1_8, RandomZeros.theorem1_9a, RandomZeros.theorem1_9b, RandomZeros.isDoublingWeight_rpow_div_two, RandomZeros.hasFastDecay_rpow, RandomZeros.isFockBasis_rpow, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from RandomZerosChallenge
+Building RandomZerosSolution
+Build completed successfully (21488 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, RandomZeros.proposition2_9, RandomZeros.existsUnique_isFockKernel, RandomZeros.exists_isFockBasis, RandomZeros.isFockKernel_covKernel, RandomZeros.exists_isSamplingWith, RandomZeros.proposition2_12, RandomZeros.proposition2_13, RandomZeros.ae_gaf_entire, RandomZeros.integral_gaf_mul_conj, RandomZeros.theorem1_2a, RandomZeros.theorem1_2b, RandomZeros.theorem1_3_upper, RandomZeros.theorem1_3_lower, RandomZeros.variance_of_isLocallyFlat, RandomZeros.theorem1_5b, RandomZeros.corollary1_6a, RandomZeros.corollary1_6b, RandomZeros.ae_tendsto_zeroMeasure, RandomZeros.theorem1_7, RandomZeros.theorem1_8, RandomZeros.theorem1_9a, RandomZeros.theorem1_9b, RandomZeros.isDoublingWeight_rpow_div_two, RandomZeros.hasFastDecay_rpow, RandomZeros.isFockBasis_rpow, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from RandomZerosSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
