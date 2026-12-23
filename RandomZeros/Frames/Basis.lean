@@ -24,14 +24,6 @@ namespace RandomZeros.FramesTools
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {K : ℂ → ℂ → ℂ}
 
-/-- The inner product of `F²_φ` is Hermitian. -/
-theorem conj_fockInner (f g : ℂ → ℂ) : conj (fockInner φ μ f g) = fockInner φ μ g f := by
-  rw [fockInner, fockInner, ← integral_conj]
-  congr 1
-  ext z
-  simp only [map_mul, Complex.conj_conj, Complex.conj_ofReal]
-  ring
-
 /-- The inner product of `F²_φ` is antilinear in the second variable. -/
 theorem fockInner_const_mul_right (f g : ℂ → ℂ) (a : ℂ) :
     fockInner φ μ f (fun z ↦ a * g z) = conj a * fockInner φ μ f g := by

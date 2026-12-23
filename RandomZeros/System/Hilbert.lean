@@ -5,14 +5,15 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import AnalysisToolkit.Complex.Wirtinger.Laplacian
 
 /-!
 # Hilbert space lemmas for covariance kernels
 
 `Δ log ‖A‖²` for a holomorphic Hilbert space valued function `A`, and the extremal problem
-`max {|⟪c, x⟫|² : ‖c‖ ≤ 1, ⟪c, a⟫ = 0}`.  Written by the referee rv2.
+`max {|⟪c, x⟫|² : ‖c‖ ≤ 1, ⟪c, a⟫ = 0}`.
 -/
 
 open Complex Filter Topology AnalysisToolkit
@@ -123,16 +124,13 @@ noncomputable def orth (a x : E) : E := x - (inner ℂ a x / (‖a‖ ^ 2 : ℝ)
 
 /-- Pairing with a vector orthogonal to `a` does not see the projection onto `a`. -/
 theorem inner_orth (a x c : E) (hc : inner ℂ c a = 0) : inner ℂ c (orth a x) = inner ℂ c x := by
-  rw [orth, inner_sub_right, inner_smul_right, hc]; simp
+  rw [orth, inner_sub_right, inner_smul_right, hc, mul_zero, sub_zero]
 
 /-- `orth a x` is orthogonal to `a`. -/
 theorem inner_orth_self (a x : E) : inner ℂ (orth a x) a = 0 := by
-  rw [← inner_conj_symm, orth, inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
-  rcases eq_or_ne a 0 with rfl | h
-  · simp
-  · have : ((‖a‖ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 h).ne'
-    push_cast
-    simp [this]
+  have h := Submodule.starProjection_inner_eq_zero (K := ℂ ∙ a) x a
+    (Submodule.mem_span_singleton_self a)
+  rwa [Submodule.starProjection_singleton] at h
 
 /-- Pythagoras for `orth a x`. -/
 theorem norm_orth_sq (a x : E) :

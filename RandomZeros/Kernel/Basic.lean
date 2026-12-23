@@ -16,7 +16,8 @@ public import MarcoMassanedaOrtega.Integrals
 
 The space `F²_φ` of the paper has the norm `∫ |f|² e^{-2φ} dm / ρ²`.  It is the space of
 J. Marzo and J. Ortega-Cerdà (norm `∫ |f|² e^{-2φ'} dm`) for the continuous weight
-`φ' = φ + log ρ`.
+`φ' = φ + log ρ`.  Membership in `F²_φ` is tested with `∫ |f|² e^{-2φ} dσ`, `dσ = dm / ρ²`
+(`memFockSpace_of_lintegral_le`).
 
 ## Implementation notes
 
@@ -46,14 +47,17 @@ theorem _root_.MMO.IsDoublingWeight.scaled (hφ : IsDoublingWeight φ μ) {L : �
     IsDoublingWeight (fun z ↦ L * φ z) (scaled L μ) :=
   hφ.const_mul hL
 
+/-- Scaling a measure does not change its doubling constant. -/
 theorem _root_.MMO.IsDoublingWith.scaled {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (L : ℝ) :
     IsDoublingWith (scaled L μ) Cd :=
   isDoublingWith_smul h _
 
+/-- The radius `ρ` of the measure of a doubling weight is positive. -/
 theorem massRadius_pos (hφ : IsDoublingWeight φ μ) (z : ℂ) : 0 < massRadius μ z := by
   obtain ⟨_, h⟩ := hφ.exists_isDoublingMeasure
   exact h.massRadius_pos z
 
+/-- The weight `φ + log ρ` is continuous. -/
 theorem continuous_fockWeight (hφ : IsDoublingWeight φ μ) : Continuous (fockWeight φ μ) := by
   exact hφ.continuous.add
     ((continuous_massRadius_any μ).log fun z ↦ (massRadius_pos hφ z).ne')
@@ -80,6 +84,7 @@ private theorem integral_sigma {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
   simp only [ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg (massRadius μ z)))]
 
+/-- `F²_φ` is the Fock space, with the measure `dm`, of the weight `φ + log ρ`. -/
 theorem memFockSpace_iff (hφ : IsDoublingWeight φ μ) :
     MemFockSpace φ μ f ↔ MemFock (fockWeight φ μ) 2 f := by
   refine and_congr_right fun hf ↦ ?_
@@ -99,6 +104,7 @@ theorem memFockSpace_iff (hφ : IsDoublingWeight φ μ) :
   rw [← e]
   ring
 
+/-- The inner product of `F²_φ` with the weight `φ + log ρ`. -/
 theorem fockInner_eq_integral (hφ : IsDoublingWeight φ μ) (f g : ℂ → ℂ) :
     fockInner φ μ f g =
       ∫ z, f z * conj (g z) * (Real.exp (-2 * fockWeight φ μ z) : ℂ) := by
@@ -108,6 +114,7 @@ theorem fockInner_eq_integral (hφ : IsDoublingWeight φ μ) (f g : ℂ → ℂ)
   push_cast
   ring
 
+/-- The norm of `F²_φ` with the weight `φ + log ρ`. -/
 theorem fockNormSq_eq_integral (hφ : IsDoublingWeight φ μ) (f : ℂ → ℂ) :
     fockNormSq φ μ f = ∫ z, ‖f z‖ ^ 2 * Real.exp (-2 * fockWeight φ μ z) := by
   rw [fockNormSq, integral_sigma]
@@ -115,9 +122,11 @@ theorem fockNormSq_eq_integral (hφ : IsDoublingWeight φ μ) (f : ℂ → ℂ) 
   simp only [← exp_fockWeight hφ z, smul_eq_mul]
   ring
 
+/-- The squared norm is nonnegative. -/
 theorem fockNormSq_nonneg (φ : ℂ → ℝ) (μ : Measure ℂ) (f : ℂ → ℂ) : 0 ≤ fockNormSq φ μ f := by
   exact integral_nonneg fun _ ↦ by positivity
 
+/-- `⟨f, f⟩ = ‖f‖²`. -/
 theorem fockInner_self (φ : ℂ → ℝ) (μ : Measure ℂ) (f : ℂ → ℂ) :
     fockInner φ μ f f = (fockNormSq φ μ f : ℂ) := by
   rw [fockInner, fockNormSq, ← integral_complex_ofReal]
@@ -126,16 +135,59 @@ theorem fockInner_self (φ : ℂ → ℝ) (μ : Measure ℂ) (f : ℂ → ℂ) :
   push_cast
   ring
 
+/-- The inner product of `F²_φ` is Hermitian. -/
+theorem conj_fockInner (f g : ℂ → ℂ) : conj (fockInner φ μ f g) = fockInner φ μ g f := by
+  rw [fockInner, fockInner, ← integral_conj]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [map_mul, conj_conj, conj_ofReal]
+  ring
+
+/-- For `f ∈ F²_φ`, the function `|f|² e^{-2φ}` is integrable with respect to `σ`. -/
+theorem MemFockSpace.integrable_norm_sq (hf : MemFockSpace φ μ f) (hφ : Continuous φ) :
+    Integrable (fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z)) (sigmaMeasure μ) := by
+  have hc : Continuous fun z ↦ f z * (Real.exp (-φ z) : ℂ) := by
+    have := hf.1.continuous
+    fun_prop
+  simpa only [norm_mul_ofReal_exp_sq, mul_neg, neg_mul] using
+    (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).1 hf.2
+
+/-- The squared norm of `f ∈ F²_φ` as a lower integral. -/
+theorem MemFockSpace.lintegral_eq (hf : MemFockSpace φ μ f) (hφ : Continuous φ) :
+    ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z)) ∂sigmaMeasure μ =
+      ENNReal.ofReal (fockNormSq φ μ f) :=
+  (ofReal_integral_eq_lintegral_ofReal (hf.integrable_norm_sq hφ)
+    (.of_forall fun _ ↦ by positivity)).symm
+
+/-- An entire function with `∫ |f|² e^{-2φ} dσ ≤ I` is in `F²_φ`, with squared norm at most `I`. -/
+theorem memFockSpace_of_lintegral_le {I : ℝ} (hφ : Continuous φ) (hf : Differentiable ℂ f)
+    (hI : 0 ≤ I)
+    (h : ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z)) ∂sigmaMeasure μ ≤
+      ENNReal.ofReal I) : MemFockSpace φ μ f ∧ fockNormSq φ μ f ≤ I := by
+  have hfc := hf.continuous
+  have hc : Continuous fun z ↦ f z * (Real.exp (-φ z) : ℂ) := by fun_prop
+  have hc2 : Continuous fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) := by fun_prop
+  have hi : Integrable (fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z)) (sigmaMeasure μ) := by
+    refine ⟨hc2.aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal (.of_forall fun z ↦ by positivity)]
+    exact h.trans_lt ENNReal.ofReal_lt_top
+  have hmem : MemFockSpace φ μ f := by
+    refine ⟨hf, (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_⟩
+    simpa only [norm_mul_ofReal_exp_sq, mul_neg, neg_mul] using hi
+  exact ⟨hmem, (ENNReal.ofReal_le_ofReal_iff hI).1 (hmem.lintegral_eq hφ ▸ h)⟩
+
+/-- `F²_φ` is closed under addition. -/
 theorem MemFockSpace.add (hf : MemFockSpace φ μ f) (hg : MemFockSpace φ μ g) :
     MemFockSpace φ μ (f + g) := by
   refine ⟨hf.1.add hg.1, ?_⟩
   simpa only [Pi.add_apply, add_mul, Pi.add_def] using hf.2.add hg.2
 
+/-- `F²_φ` is closed under multiplication by constants. -/
 theorem MemFockSpace.const_mul (hf : MemFockSpace φ μ f) (c : ℂ) :
     MemFockSpace φ μ fun z ↦ c * f z := by
   refine ⟨hf.1.const_mul c, ?_⟩
   simpa only [mul_assoc] using hf.2.const_mul c
 
+/-- `F²_φ` is closed under finite sums. -/
 theorem MemFockSpace.sum {ι : Type*} (s : Finset ι) {F : ι → ℂ → ℂ}
     (hF : ∀ i ∈ s, MemFockSpace φ μ (F i)) : MemFockSpace φ μ fun z ↦ ∑ i ∈ s, F i z := by
   refine ⟨Differentiable.fun_sum fun i hi ↦ (hF i hi).1, ?_⟩
@@ -153,10 +205,7 @@ theorem memFockSpace_of_decay (Cd : ℝ≥0) : ∃ M C : ℝ, 0 < M ∧ 0 < C �
   refine ⟨m / 2, C, by positivity, hC, fun φ μ hφ hd f η B hf hb ↦ ?_⟩
   have hμ := hφ.isDoublingMeasure hd
   have hφc := hφ.continuous
-  have hfc := hf.continuous
   have hq : ∀ z, 0 ≤ qdist μ η z := fun z ↦ div_nonneg dist_nonneg (hμ.massRadius_pos η).le
-  have hc : Continuous fun z ↦ f z * (Real.exp (-φ z) : ℂ) := by fun_prop
-  have hc2 : Continuous fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) := by fun_prop
   have hle : ∀ z, ‖f z‖ ^ 2 * Real.exp (-2 * φ z) ≤ B ^ 2 * (1 + qdist μ η z) ^ (-m) := by
     intro z
     have h0 : 0 < 1 + qdist μ η z := by linarith [hq z]
@@ -180,15 +229,7 @@ theorem memFockSpace_of_decay (Cd : ℝ≥0) : ∃ M C : ℝ, 0 < M ∧ 0 < C �
             ENNReal.ofReal_mul (sq_nonneg _)]
           gcongr
           exact (hI μ hμ η).1
-  have hi : Integrable (fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z)) (sigmaMeasure μ) := by
-    refine ⟨hc2.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (.of_forall fun z ↦ by positivity)]
-    exact hl.trans_lt ENNReal.ofReal_lt_top
-  refine ⟨⟨hf, (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_⟩, ?_⟩
-  · simpa only [norm_mul_ofReal_exp_sq, mul_neg, neg_mul] using hi
-  · rw [fockNormSq, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
-      ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun z ↦ by positivity)]
-    exact hl
+  exact memFockSpace_of_lintegral_le hφc hf (by positivity) hl
 
 /-- The point evaluations are bounded: `|f(z)|² e^{-2φ(z)} ≤ C ‖f‖²`. -/
 theorem norm_sq_le_fockNormSq (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
@@ -197,9 +238,6 @@ theorem norm_sq_le_fockNormSq (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
       ‖f z‖ ^ 2 ≤ C * Real.exp (2 * φ z) * fockNormSq φ μ f := by
   obtain ⟨C, hC, h⟩ := lemma19a_pow Cd 1 one_pos 2 one_le_two
   refine ⟨C, hC, fun φ μ hφ hd f hf z ↦ ?_⟩
-  have hi : Integrable (fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z)) (sigmaMeasure μ) := by
-    have h1 := (memLp_two_iff_integrable_sq_norm hf.2.aestronglyMeasurable).1 hf.2
-    simpa only [norm_mul_ofReal_exp_sq, mul_neg, neg_mul] using h1
   have e : ∀ w, ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) ^ (2 : ℝ) =
       ENNReal.ofReal (‖f w‖ ^ 2 * Real.exp (-2 * φ w)) := fun w ↦ by
     rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity), mul_pow, ← Real.exp_natCast_mul]
@@ -208,8 +246,7 @@ theorem norm_sq_le_fockNormSq (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
   have h1 := h φ μ hφ hd f z hf.1.differentiableOn
   simp only [e] at h1
   have h2 := h1.trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun z ↦ by positivity),
-    ← ENNReal.ofReal_mul hC.le] at h2
+  rw [hf.lintegral_eq hφ.continuous, ← ENNReal.ofReal_mul hC.le] at h2
   have h3 := (ENNReal.ofReal_le_ofReal_iff
     (mul_nonneg hC.le (fockNormSq_nonneg φ μ f))).1 h2
   change ‖f z‖ ^ 2 * Real.exp (-2 * φ z) ≤ C * fockNormSq φ μ f at h3
@@ -221,6 +258,7 @@ theorem norm_sq_le_fockNormSq (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
     _ ≤ C * fockNormSq φ μ f * Real.exp (2 * φ z) := by gcongr
     _ = _ := by ring
 
+/-- A reproducing kernel of `F²_φ` is a Bergman kernel of the weight `φ + log ρ`. -/
 theorem isFockKernel_iff (hφ : IsDoublingWeight φ μ) :
     IsFockKernel φ μ K ↔ IsBergmanKernel (fockWeight φ μ) K := by
   constructor
@@ -239,19 +277,19 @@ theorem isFockKernel_iff (hφ : IsDoublingWeight φ μ) :
     · rw [fockInner_eq_integral hφ, h.reproducing f ((memFockSpace_iff hφ).1 hf) w]
       simp only [h.conj_symm]
 
+/-- `F²_φ` has exactly one reproducing kernel. -/
 theorem existsUnique_isFockKernel' (hφ : IsDoublingWeight φ μ) :
     ∃! K : ℂ → ℂ → ℂ, IsFockKernel φ μ K := by
   simp only [isFockKernel_iff hφ]
   exact existsUnique_isBergmanKernel (continuous_fockWeight hφ)
 
+/-- The reproducing kernel is Hermitian. -/
 theorem IsFockKernel.conj_symm (hK : IsFockKernel φ μ K) (z w : ℂ) :
     conj (K z w) = K w z := by
   rw [hK.reproducing _ (hK.memFockSpace w) z, hK.reproducing _ (hK.memFockSpace z) w,
-    fockInner, fockInner, ← integral_conj]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [map_mul, conj_conj, conj_ofReal]
-  ring
+    conj_fockInner]
 
+/-- `K(w, w) = ‖K(·, w)‖²`. -/
 theorem IsFockKernel.self_eq (hK : IsFockKernel φ μ K) (w : ℂ) :
     K w w = (fockNormSq φ μ (fun z ↦ K z w) : ℂ) := by
   rw [← fockInner_self]
@@ -319,6 +357,7 @@ private theorem exists_linearIndependent_memFockSpace (hφ : IsDoublingWeight φ
     simpa only [hQ, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, Fin.val_inj,
       Finset.sum_ite_eq, Finset.mem_univ, ite_true, Polynomial.coeff_zero] using h
 
+/-- `F²_φ` has an orthonormal basis indexed by `ℕ`. -/
 theorem exists_isFockBasis' (hφ : IsDoublingWeight φ μ) :
     ∃ e : ℕ → ℂ → ℂ, IsFockBasis φ μ e := by
   classical

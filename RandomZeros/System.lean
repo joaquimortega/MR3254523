@@ -8,7 +8,6 @@ module
 public import RandomZeros.Kernel.Basic
 public import RandomZeros.System.Hilbert
 public import RandomZeros.System.Vector
-public import MarcoMassanedaOrtega.Appendix
 
 /-!
 # Systems of functions that expand the Fock space, and their covariance kernel
@@ -29,6 +28,8 @@ The estimates used by the rest of the paper are collected in `HasKernelEstimates
   norm, and completeness of `F²_φ` is not used.
 * The estimates of `one_sub_corr_bounds` and `laplacian_log_covKernel_bounds` that divide by a
   holomorphic `e^H` near `z` are both in the private lemma `exists_local_bound`.
+* The test functions of those two lower bounds are built in the private lemmas
+  `exists_zero_deriv_one` and `exists_zero_min_qdist`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
@@ -74,26 +75,11 @@ structure HasKernelEstimates (φ : ℂ → ℝ) (μ : Measure ℂ) (u : ℕ → 
   le_one_sub : ∀ z w, C⁻¹ * min 1 (qdist μ z w) ^ 2 ≤ 1 - ‖corr u z w‖ ^ 2
   one_sub_le : ∀ z w, 1 - ‖corr u z w‖ ^ 2 ≤ C * qdist μ z w ^ 2
 
-theorem HasKernelEstimates.isGAFSystem {φ : ℂ → ℝ} {μ : Measure ℂ} {u : ℕ → ℂ → ℂ} {C c ε : ℝ}
-    (hφ : IsDoublingWeight φ μ) (hu : HasKernelEstimates φ μ u C c ε) : IsGAFSystem u := by
-  refine ⟨hu.differentiable, fun R ↦ ?_⟩
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R).bddAbove_image hφ.continuous.continuousOn
-  refine ⟨C * Real.exp (2 * M), fun z hz s ↦ ?_⟩
-  have h1 : (covKernel u z z).re = ∑' n, ‖u n z‖ ^ 2 := by
-    rw [covKernel]
-    simp only [Complex.mul_conj']
-    norm_cast
-  have h2 : φ z ≤ M := hM (mem_image_of_mem _ hz)
-  have := zero_le_one.trans hu.one_le
-  calc ∑ n ∈ s, ‖u n z‖ ^ 2 ≤ (covKernel u z z).re :=
-        h1 ▸ (hu.summable z).sum_le_tsum s fun _ _ ↦ sq_nonneg _
-    _ ≤ C * Real.exp (2 * φ z) := hu.diag_le z
-    _ ≤ C * Real.exp (2 * M) := by gcongr
-
 section Algebra
 
 variable {u : ℕ → ℂ → ℂ}
 
+/-- For a system of this kind `∑ |uₙ(z)|²` converges at every point. -/
 theorem IsGAFSystem.summable (hu : IsGAFSystem u) (z : ℂ) : Summable fun n ↦ ‖u n z‖ ^ 2 := by
   obtain ⟨M, hM⟩ := hu.exists_bound ‖z‖
   exact summable_of_sum_le (fun _ ↦ by positivity) (hM z (by simp))
@@ -111,18 +97,21 @@ private theorem IsGAFSystem.hasDerivAt_tsum_mul (hu : IsGAFSystem u) {b : ℕ �
       inner ℂ (conjVec hb) (deriv (kernelVec hu.summable) z) = ∑' n, b n * deriv (u n) z :=
   RandomZeros.hasDerivAt_tsum_mul hu.differentiable hu.exists_bound hu.summable hb z
 
+/-- The covariance kernel is continuous. -/
 theorem IsGAFSystem.continuous_covKernel (hu : IsGAFSystem u) :
     Continuous fun p : ℂ × ℂ ↦ covKernel u p.1 p.2 := by
   simp only [covKernel_eq_inner hu.summable]
   have := hu.differentiable_kernelVec.continuous
   fun_prop
 
+/-- The series `∑ uₙ(z) conj uₙ(w)` converges. -/
 theorem summable_mul_conj (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
     Summable fun n ↦ u n z * conj (u n w) := by
   refine Summable.of_norm_bounded (((hu z).add (hu w)).div_const 2) fun n ↦ ?_
   rw [norm_mul, RCLike.norm_conj]
   linarith [two_mul_le_add_sq ‖u n z‖ ‖u n w‖]
 
+/-- `K(z, z) = ∑ |uₙ(z)|²`. -/
 theorem covKernel_self (z : ℂ) : covKernel u z z = ((∑' n, ‖u n z‖ ^ 2 : ℝ) : ℂ) := by
   rw [covKernel, Complex.ofReal_tsum]
   exact tsum_congr fun n ↦ by
@@ -130,10 +119,28 @@ theorem covKernel_self (z : ℂ) : covKernel u z z = ((∑' n, ‖u n z‖ ^ 2 :
     push_cast
     rfl
 
+/-- The covariance kernel of a system with the kernel estimates is a Gaussian analytic
+function system. -/
+theorem HasKernelEstimates.isGAFSystem {φ : ℂ → ℝ} {μ : Measure ℂ} {u : ℕ → ℂ → ℂ} {C c ε : ℝ}
+    (hφ : IsDoublingWeight φ μ) (hu : HasKernelEstimates φ μ u C c ε) : IsGAFSystem u := by
+  refine ⟨hu.differentiable, fun R ↦ ?_⟩
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R).bddAbove_image hφ.continuous.continuousOn
+  refine ⟨C * Real.exp (2 * M), fun z hz s ↦ ?_⟩
+  have h1 : (covKernel u z z).re = ∑' n, ‖u n z‖ ^ 2 := by
+    rw [covKernel_self, Complex.ofReal_re]
+  have h2 : φ z ≤ M := hM (mem_image_of_mem _ hz)
+  have := zero_le_one.trans hu.one_le
+  calc ∑ n ∈ s, ‖u n z‖ ^ 2 ≤ (covKernel u z z).re :=
+        h1 ▸ (hu.summable z).sum_le_tsum s fun _ _ ↦ sq_nonneg _
+    _ ≤ C * Real.exp (2 * φ z) := hu.diag_le z
+    _ ≤ C * Real.exp (2 * M) := by gcongr
+
+/-- The covariance kernel is Hermitian. -/
 theorem conj_covKernel (z w : ℂ) : conj (covKernel u z w) = covKernel u w z := by
   rw [covKernel, covKernel, Complex.conj_tsum]
   exact tsum_congr fun n ↦ by simp [mul_comm]
 
+/-- `|θ(z, w)| ≤ 1`. -/
 theorem norm_corr_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
     ‖corr u z w‖ ≤ 1 := by
   rw [corr, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
@@ -143,6 +150,7 @@ theorem norm_corr_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w :
   rw [mul_comm]
   exact norm_inner_le_norm _ _
 
+/-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
 theorem corr_self {z : ℂ} (hz : 0 < (covKernel u z z).re) : corr u z z = 1 := by
   rw [corr, Real.sqrt_mul_self hz.le]
   rw [covKernel_self, Complex.ofReal_re] at hz ⊢
@@ -175,6 +183,8 @@ theorem differentiable_covKernel (hu : IsGAFSystem u) (w : ℂ) :
   simp only [covKernel_eq_inner hu.summable]
   exact (innerSL ℂ (kernelVec hu.summable w)).differentiable.comp hu.differentiable_kernelVec
 
+/-- `K(z, z) (1 - |θ(z, w)|²)` is the squared distance of `(uₙ(z))ₙ` to the line spanned by
+`(uₙ(w))ₙ`. -/
 private theorem mul_one_sub_norm_corr_sq (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
     (covKernel u z z).re * (1 - ‖corr u z w‖ ^ 2) =
       ‖kernelVec hu z‖ ^ 2 -
@@ -303,18 +313,6 @@ private theorem IsFockExpansion.isGAFSystem {φ : ℂ → ℝ} {μ : Measure ℂ
   have hB : 0 ≤ B := zero_le_one.trans hu.one_le
   exact (sum_sq_le_of_eval hu hC₀.le (heval φ μ hφ hd) z s).trans (by gcongr)
 
-/-- The integral of `|f|² e^{-2φ}` for `f ∈ F²_φ`, as a lower integral. -/
-private theorem lintegral_eq_fockNormSq {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : Continuous φ)
-    {f : ℂ → ℂ} (hf : MemFockSpace φ μ f) :
-    ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z)) ∂sigmaMeasure μ =
-      ENNReal.ofReal (fockNormSq φ μ f) := by
-  have hc : Continuous fun z ↦ f z * (Real.exp (-φ z) : ℂ) := by
-    have := hf.1.continuous
-    fun_prop
-  have hi := (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).1 hf.2
-  simp only [norm_mul_ofReal_exp_sq, mul_neg, ← neg_mul] at hi
-  exact (ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun z ↦ by positivity)).symm
-
 /-- An infinite sum `∑ bₙ uₙ` with `∑ |bₙ|² ≤ 1` is in the Fock space, with norm at most `B`. -/
 theorem IsFockExpansion.memFockSpace_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {u : ℕ → ℂ → ℂ} {B : ℝ}
     (hφ : IsDoublingWeight φ μ) (hu : IsFockExpansion φ μ u B) {b : ℕ → ℂ}
@@ -350,20 +348,10 @@ theorem IsFockExpansion.memFockSpace_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} 
     · have := (hSmem N).1.continuous
       exact (by fun_prop :
         Continuous fun z ↦ ‖S N z‖ ^ 2 * Real.exp (-2 * φ z)).measurable.ennreal_ofReal
-    · rw [lintegral_eq_fockNormSq hφc (hSmem N)]
+    · rw [(hSmem N).lintegral_eq hφc]
       exact ENNReal.ofReal_le_ofReal (hbound N)
-  have hgc := hgd.continuous
-  have hc : Continuous fun z ↦ g z * (Real.exp (-φ z) : ℂ) := by fun_prop
-  have hc2 : Continuous fun z ↦ ‖g z‖ ^ 2 * Real.exp (-2 * φ z) := by fun_prop
-  have hi : Integrable (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-2 * φ z)) (sigmaMeasure μ) := by
-    refine ⟨hc2.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (.of_forall fun z ↦ by positivity)]
-    exact hFatou.trans_lt ENNReal.ofReal_lt_top
-  have hmem : MemFockSpace φ μ g := by
-    refine ⟨hgd, (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_⟩
-    simpa only [norm_mul_ofReal_exp_sq, mul_neg, neg_mul] using hi
-  refine ⟨hsum, hmem, ?_⟩
-  rwa [← ENNReal.ofReal_le_ofReal_iff hI0, ← lintegral_eq_fockNormSq hφc hmem]
+  obtain ⟨hmem, hn⟩ := memFockSpace_of_lintegral_le hφc hgd hI0 hFatou
+  exact ⟨hsum, hmem, hn⟩
 
 /-- **Proposition 2.13 (b).** -/
 theorem covKernel_self_bounds : ∃ C : ℝ, 1 ≤ C ∧
@@ -486,6 +474,47 @@ private theorem exists_local_bound (Cd : ℝ≥0) (B : ℝ) : ∃ C : ℝ, 0 < C
       exact h.deriv
     exact e ▸ hder z hz
 
+/-- A function of `F²_φ` with `f(z) = 0`, `f'(z) = 1` and `‖f‖ ≤ C ρ(z) e^{-φ(z)}`. -/
+private theorem exists_zero_deriv_one (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
+    ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd → ∀ z,
+      ∃ f, MemFockSpace φ μ f ∧ f z = 0 ∧ deriv f z = 1 ∧
+        fockNormSq φ μ f ≤ C * (massRadius μ z * Real.exp (-φ z)) ^ 2 := by
+  obtain ⟨M, C₂, _, _, hdecay⟩ := memFockSpace_of_decay Cd
+  obtain ⟨A, δ, γ, hA, -, -, _, hcomp⟩ := massRadius_comparison Cd
+  obtain ⟨Ca, hCa, hclaim⟩ := appendix_claim Cd (M + γ)
+  have : 0 < A := one_pos.trans_le hA
+  refine ⟨C₂ * (Ca * A) ^ 2, by positivity, fun φ μ hφ hd z ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  have hρ : 0 < massRadius μ z := hμ.massRadius_pos z
+  obtain ⟨f, hfd, hf0, hf1, hfb⟩ := hclaim φ μ hφ hd z
+  set ρ := massRadius μ z with hρdef
+  have hdec : ∀ ζ, ‖f ζ‖ ≤ Ca * A * ρ * Real.exp (-φ z) * Real.exp (φ ζ) *
+      (1 + qdist μ z ζ) ^ (-M) := by
+    intro ζ
+    have hρζ : 0 < massRadius μ ζ := hμ.massRadius_pos ζ
+    have hq : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρ.le
+    set T := 1 + qdist μ z ζ with hT
+    have hT0 : 0 < T := by linarith
+    have h1 : ρ ^ 2 / massRadius μ ζ ≤ A * ρ * T ^ γ := by
+      rw [div_le_iff₀ hρζ, sq]
+      have := mul_le_mul_of_nonneg_left (hcomp μ hμ z ζ).2 hρ.le
+      rw [← hρdef, ← hT] at this
+      linarith
+    have h2 : 1 + dist ζ z / ρ = T := by rw [hT, qdist, dist_comm, ← hρdef]
+    have h3 := hfb ζ
+    rw [h2] at h3
+    refine h3.trans ?_
+    calc Ca * Real.exp (φ ζ - φ z) * (ρ ^ 2 / massRadius μ ζ) * T ^ (-(M + γ))
+        ≤ Ca * Real.exp (φ ζ - φ z) * (A * ρ * T ^ γ) * T ^ (-(M + γ)) := by gcongr
+      _ = Ca * A * ρ * Real.exp (-φ z) * Real.exp (φ ζ) * (T ^ γ * T ^ (-(M + γ))) := by
+          rw [sub_eq_add_neg, Real.exp_add]
+          ring
+      _ = _ := by
+          rw [← Real.rpow_add hT0]
+          ring_nf
+  obtain ⟨hfmem, hfn⟩ := hdecay φ μ hφ hd f z _ hfd hdec
+  exact ⟨f, hfmem, hf0, hf1, hfn.trans_eq (by ring)⟩
+
 /-- **Proposition 2.13 (c).** -/
 theorem laplacian_log_covKernel_bounds : ∃ C : ℝ, 1 ≤ C ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -494,10 +523,8 @@ theorem laplacian_log_covKernel_bounds : ∃ C : ℝ, 1 ≤ C ∧
         Δ (fun ζ ↦ Real.log (covKernel u ζ ζ).re) z ≤ C / massRadius μ z ^ 2 := by
   obtain ⟨Ck, hCk, hker⟩ := covKernel_self_bounds Cd B
   obtain ⟨Cl, hCl, hloc⟩ := exists_local_bound Cd B
-  obtain ⟨M, C₂, _, _, hdecay⟩ := memFockSpace_of_decay Cd
-  obtain ⟨A, δ, γ, hA, -, -, _, hcomp⟩ := massRadius_comparison Cd
-  obtain ⟨Ca, hCa, hclaim⟩ := appendix_claim Cd (M + γ)
-  set Clow := B * (C₂ * (Ca * A) ^ 2) * Ck with hClow
+  obtain ⟨C₂, hC₂, hzero⟩ := exists_zero_deriv_one Cd
+  set Clow := B * C₂ * Ck with hClow
   set C := max 1 (max (4 * Cl ^ 2 * Ck) (Clow / 4))
   have hC1 : 1 ≤ C := le_max_left _ _
   refine ⟨C, hC1, fun φ μ hφ hd u hu z ↦ ?_⟩
@@ -510,36 +537,10 @@ theorem laplacian_log_covKernel_bounds : ∃ C : ℝ, 1 ≤ C ∧
   have hKpos : 0 < (covKernel u z z).re := lt_of_lt_of_le (by positivity) hlo
   obtain ⟨⟨b, hb, hb1, hbz, hmax⟩, hge⟩ := laplacian_log_covKernel hg hKpos
   constructor
-  · obtain ⟨f, hfd, hf0, hf1, hfb⟩ := hclaim φ μ hφ hd z
-    set ρ := massRadius μ z with hρdef
-    have hdec : ∀ ζ, ‖f ζ‖ ≤ Ca * A * ρ * Real.exp (-φ z) * Real.exp (φ ζ) *
-        (1 + qdist μ z ζ) ^ (-M) := by
-      intro ζ
-      have hρζ : 0 < massRadius μ ζ := hμ.massRadius_pos ζ
-      have hq : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρ.le
-      set T := 1 + qdist μ z ζ with hT
-      have hT0 : 0 < T := by linarith
-      have h1 : ρ ^ 2 / massRadius μ ζ ≤ A * ρ * T ^ γ := by
-        rw [div_le_iff₀ hρζ, sq]
-        have := mul_le_mul_of_nonneg_left (hcomp μ hμ z ζ).2 hρ.le
-        rw [← hρdef, ← hT] at this
-        linarith
-      have h2 : 1 + dist ζ z / ρ = T := by rw [hT, qdist, dist_comm, ← hρdef]
-      have h3 := hfb ζ
-      rw [h2] at h3
-      refine h3.trans ?_
-      calc Ca * Real.exp (φ ζ - φ z) * (ρ ^ 2 / massRadius μ ζ) * T ^ (-(M + γ))
-          ≤ Ca * Real.exp (φ ζ - φ z) * (A * ρ * T ^ γ) * T ^ (-(M + γ)) := by gcongr
-        _ = Ca * A * ρ * Real.exp (-φ z) * Real.exp (φ ζ) * (T ^ γ * T ^ (-(M + γ))) := by
-            rw [sub_eq_add_neg, Real.exp_add]
-            ring
-        _ = _ := by
-            rw [← Real.rpow_add hT0]
-            ring_nf
-    obtain ⟨hfmem, hfn⟩ := hdecay φ μ hφ hd f z _ hfd hdec
+  · obtain ⟨f, hfmem, hf0, hf1, hfn⟩ := hzero φ μ hφ hd z
+    set ρ := massRadius μ z
     obtain ⟨c, hc, hcn, hcs⟩ := hu.exists_expansion f hfmem
-    set N := B * (C₂ * (Ca * A * ρ * Real.exp (-φ z)) ^ 2) with hN
-    have : 0 < A := one_pos.trans_le hA
+    set N := B * (C₂ * (ρ * Real.exp (-φ z)) ^ 2) with hN
     have hN0 : 0 < N := by positivity
     have hcN : ∑' n, ‖c n‖ ^ 2 ≤ N := hcn.trans (mul_le_mul_of_nonneg_left hfn hB.le)
     have hcz : ∑' n, c n * u n z = 0 := (hcs z).tsum_eq.trans hf0
@@ -593,6 +594,61 @@ theorem laplacian_log_covKernel_bounds : ∃ C : ℝ, 1 ≤ C ∧
           gcongr
           exact (le_max_left _ _).trans (le_max_right _ _)
 
+/-- A function of `F²_φ` with `f(w) = 0`, `|f(z)| = min(1, |z - w| / ρ(z))` and
+`‖f‖ ≤ C e^{-φ(z)}`. -/
+private theorem exists_zero_min_qdist (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
+    ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd → ∀ z w,
+      ∃ f, MemFockSpace φ μ f ∧ f w = 0 ∧ ‖f z‖ = min 1 (qdist μ z w) ∧
+        fockNormSq φ μ f ≤ C * Real.exp (-φ z) ^ 2 := by
+  obtain ⟨M, C₂, _, hC₂, hdecay⟩ := memFockSpace_of_decay Cd
+  obtain ⟨Cp, _, hpeak⟩ := appendix_peak Cd (M + 1)
+  refine ⟨C₂ * Cp ^ 2, by positivity, fun φ μ hφ hd z w ↦ ?_⟩
+  have hρ : 0 < massRadius μ z := (hφ.isDoublingMeasure hd).massRadius_pos z
+  obtain ⟨P, hPd, hP1, hPb⟩ := hpeak φ μ hφ hd z
+  set ρ := massRadius μ z with hρdef
+  set m := max ρ (dist z w) with hm
+  have hm0 : 0 < m := lt_of_lt_of_le hρ (le_max_left _ _)
+  set f := fun ζ ↦ P ζ * ((ζ - w) / (m : ℂ)) with hf
+  have hfd : Differentiable ℂ f := hPd.mul ((differentiable_id.sub_const w).div_const _)
+  have hnorm : ∀ ζ, ‖f ζ‖ = ‖P ζ‖ * (dist ζ w / m) := fun ζ ↦ by
+    rw [hf]
+    simp only [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg hm0.le, dist_eq_norm]
+  have hdec : ∀ ζ, ‖f ζ‖ ≤ Cp * Real.exp (-φ z) * Real.exp (φ ζ) *
+      (1 + qdist μ z ζ) ^ (-M) := by
+    intro ζ
+    have hq' : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρ.le
+    set T := 1 + qdist μ z ζ with hT
+    have hT0 : 0 < T := by linarith
+    have h1 : dist ζ w / m ≤ T := by
+      rw [div_le_iff₀ hm0]
+      have h2 : dist ζ z ≤ qdist μ z ζ * m := by
+        have : qdist μ z ζ * ρ = dist ζ z := by
+          rw [qdist, ← hρdef, dist_comm ζ z]
+          field_simp
+        rw [← this]
+        exact mul_le_mul_of_nonneg_left (le_max_left _ _) hq'
+      have h3 : dist z w ≤ m := le_max_right _ _
+      rw [hT]
+      linarith [dist_triangle ζ z w]
+    have h2 : 1 + dist ζ z / ρ = T := by rw [hT, qdist, dist_comm, ← hρdef]
+    have h3 := hPb ζ
+    rw [h2] at h3
+    rw [hnorm]
+    calc ‖P ζ‖ * (dist ζ w / m)
+        ≤ Cp * Real.exp (φ ζ - φ z) * T ^ (-(M + 1)) * T := by gcongr
+      _ = Cp * Real.exp (-φ z) * Real.exp (φ ζ) * (T ^ (-(M + 1)) * T ^ (1 : ℝ)) := by
+          rw [sub_eq_add_neg, Real.exp_add, Real.rpow_one]
+          ring
+      _ = _ := by
+          rw [← Real.rpow_add hT0]
+          ring_nf
+  obtain ⟨hfmem, hfn⟩ := hdecay φ μ hφ hd f z _ hfd hdec
+  refine ⟨f, hfmem, by simp [hf], ?_, hfn.trans_eq (by ring)⟩
+  rw [hnorm, hP1, norm_one, one_mul, qdist, ← hρdef]
+  rcases le_total (dist z w) ρ with hle | hle
+  · rw [hm, max_eq_left hle, min_eq_right ((div_le_one hρ).2 hle)]
+  · rw [hm, max_eq_right hle, min_eq_left ((one_le_div hρ).2 hle), div_self (hρ.trans_le hle).ne']
+
 /-- `1 - |θ(z, w)|² ≃ min(1, |z - w| / ρ(z))²`. -/
 theorem one_sub_corr_bounds : ∃ C : ℝ, 1 ≤ C ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -601,9 +657,8 @@ theorem one_sub_corr_bounds : ∃ C : ℝ, 1 ≤ C ∧
         1 - ‖corr u z w‖ ^ 2 ≤ C * qdist μ z w ^ 2 := by
   obtain ⟨Ck, hCk, hker⟩ := covKernel_self_bounds Cd B
   obtain ⟨Cl, hCl, hloc⟩ := exists_local_bound Cd B
-  obtain ⟨M, C₂, _, _, hdecay⟩ := memFockSpace_of_decay Cd
-  obtain ⟨Cp, _, hpeak⟩ := appendix_peak Cd (M + 1)
-  set Clow := B * (C₂ * Cp ^ 2) * Ck with hClow
+  obtain ⟨C₂, hC₂, hzero⟩ := exists_zero_min_qdist Cd
+  set Clow := B * C₂ * Ck with hClow
   set C := max 4 (max (Cl ^ 2 * Ck) Clow)
   have hC4 : 4 ≤ C := le_max_left _ _
   have hC1 : 1 ≤ C := le_trans (by norm_num) hC4
@@ -623,61 +678,16 @@ theorem one_sub_corr_bounds : ∃ C : ℝ, 1 ≤ C ∧
     rw [ht, sub_nonneg]
     exact pow_le_one₀ (norm_nonneg _) this
   constructor
-  · obtain ⟨P, hPd, hP1, hPb⟩ := hpeak φ μ hφ hd z
-    set ρ := massRadius μ z with hρdef
-    set m := max ρ (dist z w) with hm
-    have hm0 : 0 < m := lt_of_lt_of_le hρ (le_max_left _ _)
-    set f := fun ζ ↦ P ζ * ((ζ - w) / (m : ℂ)) with hf
-    have hfd : Differentiable ℂ f := hPd.mul ((differentiable_id.sub_const w).div_const _)
-    have hnorm : ∀ ζ, ‖f ζ‖ = ‖P ζ‖ * (dist ζ w / m) := fun ζ ↦ by
-      rw [hf]
-      simp only [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg hm0.le, dist_eq_norm]
-    have hdec : ∀ ζ, ‖f ζ‖ ≤ Cp * Real.exp (-φ z) * Real.exp (φ ζ) *
-        (1 + qdist μ z ζ) ^ (-M) := by
-      intro ζ
-      have hq' : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρ.le
-      set T := 1 + qdist μ z ζ with hT
-      have hT0 : 0 < T := by linarith
-      have h1 : dist ζ w / m ≤ T := by
-        rw [div_le_iff₀ hm0]
-        have h2 : dist ζ z ≤ qdist μ z ζ * m := by
-          have : qdist μ z ζ * ρ = dist ζ z := by
-            rw [qdist, ← hρdef, dist_comm ζ z]
-            field_simp
-          rw [← this]
-          exact mul_le_mul_of_nonneg_left (le_max_left _ _) hq'
-        have h3 : dist z w ≤ m := le_max_right _ _
-        rw [hT]
-        linarith [dist_triangle ζ z w]
-      have h2 : 1 + dist ζ z / ρ = T := by rw [hT, qdist, dist_comm, ← hρdef]
-      have h3 := hPb ζ
-      rw [h2] at h3
-      rw [hnorm]
-      calc ‖P ζ‖ * (dist ζ w / m)
-          ≤ Cp * Real.exp (φ ζ - φ z) * T ^ (-(M + 1)) * T := by gcongr
-        _ = Cp * Real.exp (-φ z) * Real.exp (φ ζ) * (T ^ (-(M + 1)) * T ^ (1 : ℝ)) := by
-            rw [sub_eq_add_neg, Real.exp_add, Real.rpow_one]
-            ring
-        _ = _ := by
-            rw [← Real.rpow_add hT0]
-            ring_nf
-    obtain ⟨hfmem, hfn⟩ := hdecay φ μ hφ hd f z _ hfd hdec
+  · obtain ⟨f, hfmem, hfw0, hfz, hfn⟩ := hzero φ μ hφ hd z w
     obtain ⟨b, hb, hbn, hbs⟩ := hu.exists_expansion f hfmem
-    have hfw : ∑' n, b n * u n w = 0 := (hbs w).tsum_eq.trans (by simp [hf])
+    have hfw : ∑' n, b n * u n w = 0 := (hbs w).tsum_eq.trans hfw0
     have h := norm_sq_le_mul_one_sub_corr hg.summable hb (z := z) hfw
-    rw [(hbs z).tsum_eq, ← ht] at h
-    have hfz : ‖f z‖ = min 1 (qdist μ z w) := by
-      rw [hnorm, hP1, norm_one, one_mul, qdist, ← hρdef]
-      rcases le_total (dist z w) ρ with hle | hle
-      · rw [hm, max_eq_left hle, min_eq_right ((div_le_one hρ).2 hle)]
-      · rw [hm, max_eq_right hle, min_eq_left ((one_le_div hρ).2 hle),
-          div_self (hρ.trans_le hle).ne']
-    rw [hfz] at h
-    have hN : ∑' n, ‖b n‖ ^ 2 ≤ B * (C₂ * (Cp * Real.exp (-φ z)) ^ 2) :=
+    rw [(hbs z).tsum_eq, ← ht, hfz] at h
+    have hN : ∑' n, ‖b n‖ ^ 2 ≤ B * (C₂ * Real.exp (-φ z) ^ 2) :=
       hbn.trans (mul_le_mul_of_nonneg_left hfn hB.le)
     have h2 : min 1 (qdist μ z w) ^ 2 ≤ Clow * t := by
       calc min 1 (qdist μ z w) ^ 2
-          ≤ B * (C₂ * (Cp * Real.exp (-φ z)) ^ 2) * (Ck * Real.exp (2 * φ z) * t) :=
+          ≤ B * (C₂ * Real.exp (-φ z) ^ 2) * (Ck * Real.exp (2 * φ z) * t) :=
             h.trans (mul_le_mul hN (mul_le_mul_of_nonneg_right hup ht0)
               (mul_nonneg hKpos.le ht0) (by positivity))
         _ = Clow * t := by

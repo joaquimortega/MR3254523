@@ -5,9 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RandomZeros.System
-public import RandomZeros.Kernel.Decay
-public import WeightedFock.Integrability
 public import RandomZeros.Frames.Basis
 
 /-!
@@ -269,6 +266,7 @@ theorem exists_separated_covering (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧ ∀ δ
 
 end Counting
 
+/-- An orthonormal basis of `F²_φ` expands it with constant `1`. -/
 theorem IsFockBasis.isFockExpansion {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {e : ℕ → ℂ → ℂ} (he : IsFockBasis φ μ e) : IsFockExpansion φ μ e 1 := by
   exact isFockExpansion_of_basis hφ he
@@ -370,6 +368,8 @@ theorem IsSamplingWith.hasBoundedCount (Cd : ℝ≥0) (Cs : ℝ) : ∃ N : ℕ,
           hsmall (q i) _ fun n hn ↦ (Finset.mem_filter.1 hn).2
     _ ≤ ⌈L⌉₊ * ⌈Cs / a⌉₊ := Nat.mul_le_mul_right _ hI
 
+/-- A frame of `F²_φ` expands it, with a constant that depends only on the doubling and sampling
+constants. -/
 theorem IsFockFrame.isFockExpansion (Cd : ℝ≥0) (Cs : ℝ) : ∃ B : ℝ, 1 ≤ B ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
     ∀ u : ℕ → ℂ → ℂ, IsFockFrame φ μ u Cs → IsFockExpansion φ μ u B := by
@@ -461,6 +461,8 @@ theorem norm_normalizedKernel_le (Cd : ℝ≥0) : ∃ C ε : ℝ, 0 < C ∧ 0 < 
   exact norm_normalizedKernel_le_of hC0 hC₁.le (Real.exp_nonneg _)
     (hdiag φ μ hφ hd K hK ζ).2.1 (H φ μ hφ hd K hK z ζ)
 
+/-- A basis or a frame of `F²_φ` expands it, with a constant that depends only on the doubling and
+sampling constants. -/
 theorem IsFockSystem.isFockExpansion (Cd : ℝ≥0) (Cs : ℝ) : ∃ B : ℝ, 1 ≤ B ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
     ∀ u : ℕ → ℂ → ℂ, IsFockSystem φ μ u Cs → IsFockExpansion φ μ u B := by
@@ -616,16 +618,114 @@ theorem IsFockSystem.hasKernelEstimates (Cd : ℝ≥0) (Cs : ℝ) : ∃ C c ε :
     exact inv_anti₀ (one_pos.trans_le hC₃) hC₃C
   · exact (hsub φ μ hφ hd u hu' z w).2.trans (mul_le_mul_of_nonneg_right hC₃C (sq_nonneg _))
 
+/-- The integral of `|f|² e^{-2φ}` over a small disc `D^δ(p)` is controlled by the value at `p`,
+up to a small multiple of the integral over `D^{1/2}(p)`. -/
+private theorem exists_setLIntegral_rhoBall_le (Cd : ℝ≥0) : ∃ A : ℝ, 0 < A ∧ ∀ η : ℝ, 0 < η →
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ → δ ≤ 1 → ∀ (φ : ℂ → ℝ) (μ : Measure ℂ),
+      IsDoublingWeight φ μ → IsDoublingWith μ Cd → ∀ f, MemFockSpace φ μ f → ∀ p : ℂ,
+        ∫⁻ w in rhoBall μ p δ, ENNReal.ofReal ((‖f w‖ * Real.exp (-φ w)) ^ 2) ∂sigmaMeasure μ ≤
+          ENNReal.ofReal (2 * A * δ ^ 2) * ENNReal.ofReal ((‖f p‖ * Real.exp (-φ p)) ^ 2) +
+            ENNReal.ofReal (2 * A * δ ^ 2 * η ^ 2) * ∫⁻ w in rhoBall μ p (1 / 2),
+              ENNReal.ofReal ((‖f w‖ * Real.exp (-φ w)) ^ 2) ∂sigmaMeasure μ := by
+  obtain ⟨A, hA, hsig⟩ := sigma_rhoBall_bounds Cd 1
+  refine ⟨A, by positivity, fun η hη0 ↦ ?_⟩
+  obtain ⟨δ₀, hδ₀, hosc⟩ := oscillation_small Cd (1 / 2) (by norm_num) η hη0
+  refine ⟨δ₀, hδ₀, fun δ hδ0 hδle hδ1 φ μ hφ hd f hf p ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  set σ := sigmaMeasure μ with hσ
+  set h : ℂ → ℝ := fun w ↦ ‖f w‖ * Real.exp (-φ w)
+  change ∫⁻ w in rhoBall μ p δ, ENNReal.ofReal (h w ^ 2) ∂σ ≤
+    ENNReal.ofReal (2 * A * δ ^ 2) * ENNReal.ofReal (h p ^ 2) +
+      ENNReal.ofReal (2 * A * δ ^ 2 * η ^ 2) *
+        ∫⁻ w in rhoBall μ p (1 / 2), ENNReal.ofReal (h w ^ 2) ∂σ
+  have hh0 : ∀ w, 0 ≤ h w := fun w ↦ by positivity
+  have hnorm : ∀ w, ‖f w * (Real.exp (-φ w) : ℂ)‖ = h w := fun w ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
+  have hpow : ∀ x : ℝ, 0 ≤ x → ENNReal.ofReal x ^ (2 : ℝ) = ENNReal.ofReal (x ^ 2) := by
+    intro x hx
+    rw [ENNReal.ofReal_rpow_of_nonneg hx zero_le_two, Real.rpow_two]
+  set J := ∫⁻ w in rhoBall μ p (1 / 2), ENNReal.ofReal (h w ^ 2) ∂σ
+  have hJtop : J ≠ ∞ := by
+    refine ne_top_of_le_ne_top ?_ (setLIntegral_le_lintegral _ _)
+    have e : ∀ w, h w ^ 2 = ‖f w‖ ^ 2 * Real.exp (-2 * φ w) := fun w ↦ by
+      simp only [h]
+      rw [mul_pow, ← Real.exp_natCast_mul]
+      ring_nf
+    simp only [e]
+    rw [hf.lintegral_eq (continuousOn_univ.1 hφ.weight.continuousOn)]
+    exact ENNReal.ofReal_ne_top
+  set j := J.toReal
+  have hj0 : 0 ≤ j := ENNReal.toReal_nonneg
+  have hJj : J = ENNReal.ofReal j := (ENNReal.ofReal_toReal hJtop).symm
+  have hLp : eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) 2
+      (σ.restrict (rhoBall μ p (1 / 2))) = ENNReal.ofReal (√j) := by
+    have hm : AEStronglyMeasurable (fun w ↦ f w * (Real.exp (-φ w) : ℂ))
+        (σ.restrict (rhoBall μ p (1 / 2))) := hf.2.aestronglyMeasurable.restrict
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
+    have : ∫⁻ w in rhoBall μ p (1 / 2),
+        ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ ^ (2 : ℝ≥0∞).toReal ∂σ = J := by
+      refine lintegral_congr fun w ↦ ?_
+      rw [← ofReal_norm, hnorm, ENNReal.toReal_ofNat, hpow _ (hh0 w)]
+    rw [this, hJj, ENNReal.toReal_ofNat, ENNReal.ofReal_rpow_of_nonneg hj0 (by norm_num),
+      Real.sqrt_eq_rpow]
+  have hpt : ∀ w ∈ rhoBall μ p δ,
+      ENNReal.ofReal (h w ^ 2) ≤ ENNReal.ofReal (2 * h p ^ 2 + 2 * η ^ 2 * j) := by
+    intro w hw
+    have hw' : dist w p ≤ δ₀ * massRadius μ p :=
+      (mem_ball.1 hw).le.trans (mul_le_mul_of_nonneg_right hδle (massRadius_nonneg _ _))
+    have h1 := hosc φ μ hφ hd 2 one_le_two f p hf.1.differentiableOn w hw'
+    rw [← hσ, hLp, ← ENNReal.ofReal_mul hη0.le,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
+    have h2 : h w ≤ h p + η * √j := by
+      have h3 := (le_abs_self _).trans h1
+      change h w - h p ≤ η * √j at h3
+      linarith
+    refine ENNReal.ofReal_le_ofReal ?_
+    calc h w ^ 2 ≤ (h p + η * √j) ^ 2 := pow_le_pow_left₀ (hh0 w) h2 2
+      _ ≤ 2 * (h p ^ 2 + (η * √j) ^ 2) := add_sq_le
+      _ = _ := by
+          rw [mul_pow η, Real.sq_sqrt hj0]
+          ring
+  calc ∫⁻ w in rhoBall μ p δ, ENNReal.ofReal (h w ^ 2) ∂σ
+      ≤ ∫⁻ _ in rhoBall μ p δ, ENNReal.ofReal (2 * h p ^ 2 + 2 * η ^ 2 * j) ∂σ :=
+        setLIntegral_mono' measurableSet_ball hpt
+    _ ≤ ENNReal.ofReal (2 * h p ^ 2 + 2 * η ^ 2 * j) * ENNReal.ofReal (A * δ ^ 2) := by
+        rw [setLIntegral_const]
+        exact mul_le_mul' le_rfl (hsig μ hμ p δ hδ0 hδ1).2
+    _ = _ := by
+        rw [hJj, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
+            (by positivity)]
+        congr 1
+        ring
+
+/-- If `I ≤ a S + I / 2` with `I`, `S` finite and `2 a ≤ C`, then `I ≤ C S`. -/
+private theorem le_mul_of_le_mul_add_half {I S : ℝ≥0∞} {a C : ℝ} (hI : I ≠ ∞) (hS : S ≠ ∞)
+    (ha : 0 ≤ a) (hC : 2 * a ≤ C) (h : I ≤ ENNReal.ofReal a * S + ENNReal.ofReal (1 / 2) * I) :
+    I ≤ ENNReal.ofReal C * S := by
+  have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.2
+    ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top hS,
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top hI⟩) h
+  rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hS)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hI), ENNReal.toReal_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal (by norm_num)] at h1
+  have h2 : I.toReal ≤ C * S.toReal := by
+    have := mul_le_mul_of_nonneg_right hC (ENNReal.toReal_nonneg (a := S))
+    linarith
+  have := ENNReal.ofReal_le_ofReal h2
+  rwa [ENNReal.ofReal_toReal hI, ENNReal.ofReal_mul (le_trans (by positivity) hC),
+    ENNReal.ofReal_toReal hS] at this
+
 /-- **Remark 1 after Proposition 2.13.** -/
 theorem exists_isSamplingWith' (Cd : ℝ≥0) : ∃ Cs : ℝ, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ),
     IsDoublingWeight φ μ → IsDoublingWith μ Cd → ∃ p : ℕ → ℂ, IsSamplingWith φ μ p Cs := by
   obtain ⟨C₁₉, hC₁₉, h19⟩ := lemma19a_pow Cd (1 / 2) (by norm_num) 2 one_le_two
-  obtain ⟨A, hA, hsig⟩ := sigma_rhoBall_bounds Cd 1
+  obtain ⟨A, hA, hlocal'⟩ := exists_setLIntegral_rhoBall_le Cd
   obtain ⟨C₀, hC₀, hcover⟩ := exists_separated_covering Cd
   set η : ℝ := √(4 * A * C₀)⁻¹
   have hη0 : 0 < η := by positivity
   have hη2 : η ^ 2 = (4 * A * C₀)⁻¹ := Real.sq_sqrt (by positivity)
-  obtain ⟨δ₀, hδ₀, hosc⟩ := oscillation_small Cd (1 / 2) (by norm_num) η hη0
+  obtain ⟨δ₀, hδ₀, hlocal''⟩ := hlocal' η hη0
   set δ : ℝ := min δ₀ 1
   have hδ0 : 0 < δ := lt_min hδ₀ one_pos
   have hδ1 : δ ≤ 1 := min_le_right _ _
@@ -640,29 +740,20 @@ theorem exists_isSamplingWith' (Cd : ℝ≥0) : ∃ Cs : ℝ, ∀ (φ : ℂ → 
   set h : ℂ → ℝ := fun w ↦ ‖f w‖ * Real.exp (-φ w) with hh
   have hh0 : ∀ w, 0 ≤ h w := fun w ↦ by positivity
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
-  have hhc : Continuous h := by
-    have := hf.1.continuous
-    fun_prop
-  have hnorm : ∀ w, ‖f w * (Real.exp (-φ w) : ℂ)‖ = h w := fun w ↦ by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
   have hsq : ∀ w, ‖f w‖ ^ 2 * Real.exp (-2 * φ w) = h w ^ 2 := fun w ↦ by
     rw [hh, mul_pow, ← Real.exp_natCast_mul]
     ring_nf
-  have hint : Integrable (fun w ↦ h w ^ 2) σ := by
-    have := hf.2.integrable_norm_pow two_ne_zero
-    simpa only [hnorm] using this
   set I := ∫⁻ w, ENNReal.ofReal (h w ^ 2) ∂σ with hI
   have hIeq : I = ENNReal.ofReal (fockNormSq φ μ f) := by
-    rw [fockNormSq]
-    simp_rw [hsq]
-    exact (ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)).symm
+    rw [← hf.lintegral_eq hφc]
+    simp only [hsq, I, σ]
   set J : ℕ → ℝ≥0∞ := fun n ↦ ∫⁻ w in rhoBall μ (p n) (1 / 2), ENNReal.ofReal (h w ^ 2) ∂σ
     with hJ
   have hJsum : ∑' n, J n ≤ N * I := by
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun s ↦ ?_
     have := sum_setLIntegral_le hpc σ (H := fun w ↦ ENNReal.ofReal (h w ^ 2))
-      (by fun_prop) MeasurableSet.univ s fun _ _ ↦ subset_univ _
+      (by have := hf.1.continuous; fun_prop) MeasurableSet.univ s fun _ _ ↦ subset_univ _
     rwa [setLIntegral_univ] at this
   have hpow : ∀ x : ℝ, 0 ≤ x → ENNReal.ofReal x ^ (2 : ℝ) = ENNReal.ofReal (x ^ 2) := by
     intro x hx
@@ -687,54 +778,8 @@ theorem exists_isSamplingWith' (Cd : ℝ≥0) : ∃ Cs : ℝ, ∀ (φ : ℂ → 
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hItop) hupper
   have hlocal : ∀ n, ∫⁻ w in rhoBall μ (p n) δ, ENNReal.ofReal (h w ^ 2) ∂σ ≤
       ENNReal.ofReal (2 * A * δ ^ 2) * ENNReal.ofReal (h (p n) ^ 2) +
-        ENNReal.ofReal (2 * A * δ ^ 2 * η ^ 2) * J n := by
-    intro n
-    have hJtop : J n ≠ ∞ := ne_top_of_le_ne_top hItop (setLIntegral_le_lintegral _ _)
-    set j := (J n).toReal
-    have hj0 : 0 ≤ j := ENNReal.toReal_nonneg
-    have hJj : J n = ENNReal.ofReal j := (ENNReal.ofReal_toReal hJtop).symm
-    have hLp : eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) 2
-        (σ.restrict (rhoBall μ (p n) (1 / 2))) = ENNReal.ofReal (√j) := by
-      have hm : AEStronglyMeasurable (fun w ↦ f w * (Real.exp (-φ w) : ℂ))
-          (σ.restrict (rhoBall μ (p n) (1 / 2))) := hf.2.aestronglyMeasurable.restrict
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
-      have : ∫⁻ w in rhoBall μ (p n) (1 / 2),
-          ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ ^ (2 : ℝ≥0∞).toReal ∂σ = J n := by
-        refine lintegral_congr fun w ↦ ?_
-        rw [← ofReal_norm, hnorm, ENNReal.toReal_ofNat, hpow _ (hh0 w)]
-      rw [this, hJj, ENNReal.toReal_ofNat, ENNReal.ofReal_rpow_of_nonneg hj0 (by norm_num),
-        Real.sqrt_eq_rpow]
-    have hpt : ∀ w ∈ rhoBall μ (p n) δ,
-        ENNReal.ofReal (h w ^ 2) ≤ ENNReal.ofReal (2 * h (p n) ^ 2 + 2 * η ^ 2 * j) := by
-      intro w hw
-      have hw' : dist w (p n) ≤ δ₀ * massRadius μ (p n) :=
-        (mem_ball.1 hw).le.trans (mul_le_mul_of_nonneg_right (min_le_left _ _)
-          (massRadius_nonneg _ _))
-      have h1 := hosc φ μ hφ hd 2 one_le_two f (p n) hf.1.differentiableOn w hw'
-      rw [← hσ, hLp, ← ENNReal.ofReal_mul hη0.le,
-        ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
-      have h2 : h w ≤ h (p n) + η * √j := by
-        have h3 := (le_abs_self _).trans h1
-        change h w - h (p n) ≤ η * √j at h3
-        linarith
-      refine ENNReal.ofReal_le_ofReal ?_
-      calc h w ^ 2 ≤ (h (p n) + η * √j) ^ 2 := pow_le_pow_left₀ (hh0 w) h2 2
-        _ ≤ 2 * (h (p n) ^ 2 + (η * √j) ^ 2) := add_sq_le
-        _ = _ := by
-            rw [mul_pow η, Real.sq_sqrt hj0]
-            ring
-    calc ∫⁻ w in rhoBall μ (p n) δ, ENNReal.ofReal (h w ^ 2) ∂σ
-        ≤ ∫⁻ _ in rhoBall μ (p n) δ, ENNReal.ofReal (2 * h (p n) ^ 2 + 2 * η ^ 2 * j) ∂σ :=
-          setLIntegral_mono' measurableSet_ball hpt
-      _ ≤ ENNReal.ofReal (2 * h (p n) ^ 2 + 2 * η ^ 2 * j) * ENNReal.ofReal (A * δ ^ 2) := by
-          rw [setLIntegral_const]
-          exact mul_le_mul' le_rfl (hsig μ hμ (p n) δ hδ0 hδ1).2
-      _ = _ := by
-          rw [hJj, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-            ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
-              (by positivity)]
-          congr 1
-          ring
+        ENNReal.ofReal (2 * A * δ ^ 2 * η ^ 2) * J n := fun n ↦
+    hlocal'' δ hδ0 (min_le_left _ _) hδ1 φ μ hφ hd f hf (p n)
   have hsmall : 2 * A * δ ^ 2 * η ^ 2 * N ≤ 1 / 2 := by
     have h1 : δ ^ 2 * N ≤ C₀ := by
       rw [le_div_iff₀ (by positivity)] at hN
@@ -766,21 +811,10 @@ theorem exists_isSamplingWith' (Cd : ℝ≥0) : ∃ Cs : ℝ, ∀ (φ : ℂ → 
   constructor
   · rw [ENNReal.ofReal_mul hCs0.le, ← hIeq]
     exact hupper.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal (le_max_left _ _)) le_rfl)
-  · have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.2
-      ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top hStop,
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top hItop⟩) hlower
-    rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hStop)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hItop), ENNReal.toReal_mul, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by norm_num)] at h1
-    have h2 : I.toReal ≤ Cs * S.toReal := by
-      have h3 : 2 * A * δ ^ 2 ≤ 2 * A :=
-        mul_le_of_le_one_right (by positivity) (pow_le_one₀ hδ0.le hδ1)
-      have h4 := mul_le_mul_of_nonneg_right h3 (ENNReal.toReal_nonneg (a := S))
-      have h5 : 4 * A * S.toReal ≤ Cs * S.toReal :=
-        mul_le_mul_of_nonneg_right (le_max_right _ _) ENNReal.toReal_nonneg
-      linarith
-    have := ENNReal.ofReal_le_ofReal h2
-    rwa [ENNReal.ofReal_toReal hItop, ENNReal.ofReal_mul hCs0.le,
-      ENNReal.ofReal_toReal hStop] at this
+  · refine le_mul_of_le_mul_add_half hItop hStop (by positivity) ?_ hlower
+    have h3 : 2 * A * δ ^ 2 ≤ 2 * A :=
+      mul_le_of_le_one_right (by positivity) (pow_le_one₀ hδ0.le hδ1)
+    have h4 : 4 * A ≤ Cs := le_max_right _ _
+    linarith
 
 end RandomZeros

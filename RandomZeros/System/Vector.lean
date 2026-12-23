@@ -12,7 +12,7 @@ public import RandomZeros.Defs
 
 If the `uₙ` are entire and `∑ |uₙ|²` is bounded on compact sets, then `z ↦ (uₙ(z))ₙ` is holomorphic
 with values in `ℓ²`, and the covariance kernel `∑ uₙ(z) conj uₙ(w)` is an inner product of its
-values.  Written by the referee rv2.
+values.
 -/
 
 open Metric Set Complex Filter Topology
