@@ -11,3 +11,10 @@ File `RandomZeros/PowerWeights.lean`. `φ = |z|^α/2`, `μ = Δφ`; `μ` is dete
 * `hasFastDecay_rpow'`. By `IsFockBasis.covKernel_eq`, `K_L(z,w) = ∑(L^{2/α}z\bar w)ⁿ/cₙ²`. Given `C, r, z₀`; let `D^r(z₀) ⊂ D(0,r₀)`, `r₀ ≥ 1`; `R` with `D^R(z₀) ⊃ D(0,R')`, `R' ≥ 1` to be chosen, so `ℂ∖D^R(z₀) ⊂ ℂ∖D(0,R')`. With `β = 2/α`, `x = L|z|^α`, `X = LR'^α`, by orthogonality on the complement of a disc:
   `∫_{|w|≥R'}|K_L(z,w)|²e^{-2φ_L}dσ_L = ∑ₙ (x^{βn}/cₙ²)·T_n/cₙ²`, `T_n = ∫_{|w|≥X^{1/α}}|w|^{2n}e^{-|w|^α}dσ ≤ CΓ(βn+1,X)` (`X ≥ 1`), so it is `≤ C∑ₙ (x^{βn}/Γ(βn+1))·min(1, Γ(βn+1,X)/Γ(βn+1))`.
   Terms with `βn ≤ X/4`: ratio `≤ 2·2^{X/4}e^{-X/2} ≤ 2e^{-0.32X}`; sum `≤ Ce^{-0.32X}e^{2x}`. Terms with `βn > X/4`: `x^{βn} = e^{-βn}(ex)^{βn} ≤ e^{-X/4}(ex)^{βn}`; sum `≤ Ce^{-X/4}e^{2ex}`. Total `≤ Ce^{-X/4+6x}`, `x ≤ Lr₀^α`: `R'^α ≥ 4(C+1+6r₀^α)`, and `L₀` absorbs the constant.
+
+## Implementation notes
+All seven statements are proved in `RandomZeros/PowerWeights.lean`. Black boxes from other modules: `fockInner_self` (M01) and `IsFockBasis.covKernel_eq` (M03).
+* SIMPLIFICATION (`μ`, `ρ`): `ρ ≃ (1+|z|)^{1-α/2}` comes from `isDoublingMeasure_of_rpow_comparable` applied to the density `α²/2 |z|^{α-2}` of `μ`; `massRadius_smul_comparison` is not needed.
+* SIMPLIFICATION (dilations): for `‖c‖ = L^{1/α}` the map `z ↦ cz` preserves measure from `σ_L` to `σ` (`measurePreserving_mul`). With `L = 1` this is rotation invariance. Orthonormality and completeness are proved for `L = 1` and transported.
+* SIMPLIFICATION (decay): `|K_L|²` is bounded by Fatou's lemma and orthogonality of the partial sums, so only an inequality is needed (`lintegral_norm_tsum_sq_le`). Each term is at most `2C³e^{-X/4}(ex)^{βn}/Γ(βn+1)` in both ranges of `n` (`term_bound`),
+  so the total is `≤ C' e^{-X/4+2ex}`, and `R'^α ≥ 4(C+1+2e r₀^α)`. The factor `e^{-2Lφ(z)}` is bounded by `1`.
