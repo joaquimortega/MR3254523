@@ -12,6 +12,8 @@ public import RandomZeros.LargeDeviations.Basic
 public import RandomZeros.LargeDeviations.Maximum
 public import RandomZeros.LargeDeviations.Points
 public import AnalysisToolkit.Complex.JensenZeros
+public import TauCeti.MeasureTheory.Integral.IntegrableOn
+public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Large deviations
@@ -24,8 +26,9 @@ orthonormal bases as well as for frames.
 
 * The elementary tools are in `LargeDeviations/Basic`; the proofs of `measure_exists_large_le` and
   `exists_almost_independent_points` are in `LargeDeviations/Maximum` and `LargeDeviations/Points`.
-* `log_norm_le_average` and the mean value of `Re H` in `average_weight_le` use polar coordinates,
-  `∫_{D(ζ,s)} F = ∫₀ˢ 2πr (average of F on the circle of radius r) dr`.
+* `log_norm_le_average` uses polar coordinates,
+  `∫_{D(ζ,s)} F = ∫₀ˢ 2πr (average of F on the circle of radius r) dr`, and Jensen's inequality
+  on circles.
 * The covering of a disc by small discs is a square grid: at most `(8R/r + 5)²` discs.
 * In `exists_almost_independent_points` the maximal separated set is one of maximal cardinality.
 -/
@@ -59,6 +62,59 @@ theorem log_norm_le_average {g : ℂ → ℂ} (hg : Differentiable ℂ g) {ζ : 
   rw [setIntegral_Ioo_two_pi_mul hs.le, ← setIntegral_ball_eq_circle hs.le hF] at hmono
   rwa [← div_eq_inv_mul, le_div_iff₀' (by positivity)]
 
+/-- The logarithmic potential of `μ` on the disc of radius `2 s` increases from the centre to any
+point of the disc of radius `s` by at most `C₅ μ(D) / (2 π)`, if `C₅` bounds the integral of
+`log (4 s / |ζ - η|)`. -/
+private theorem localPotential_sub_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {ζ w : ℂ} {s C₅ : ℝ} (hs : 0 < s) (hw : w ∈ ball ζ s) (hC₅ : 0 < C₅)
+    (h5 : ∫⁻ η in ball ζ (2 * s), ENNReal.ofReal (Real.log (2 * (2 * s) / dist ζ η)) ∂μ ≤
+      ENNReal.ofReal C₅ * μ (ball ζ (2 * s))) :
+    MMO.localPotential μ ζ (2 * s) w - MMO.localPotential μ ζ (2 * s) ζ ≤
+      (2 * Real.pi)⁻¹ * (C₅ * μ.real (ball ζ (2 * s))) := by
+  have i1 := integrableOn_log_norm_sub_ball hμ w ζ (2 * s)
+  have i2 := integrableOn_log_norm_sub_ball hμ ζ ζ (2 * s)
+  have hne : ∀ x : ℂ, ∀ᵐ η ∂μ, η ≠ x := fun x ↦ by
+    rw [ae_iff]
+    simpa using hμ.measure_singleton x
+  have hae : (fun η ↦ Real.log ‖w - η‖ - Real.log ‖ζ - η‖) ≤ᵐ[μ.restrict (ball ζ (2 * s))]
+      fun η ↦ Real.log (2 * (2 * s) / dist ζ η) := by
+    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (hne w),
+      ae_restrict_of_ae (hne ζ)] with η hη h1 h2
+    have h3 : 0 < ‖w - η‖ := norm_pos_iff.2 (sub_ne_zero.2 h1.symm)
+    have h4 : 0 < dist ζ η := dist_pos.2 h2.symm
+    have h9 : ‖w - η‖ ≤ 2 * (2 * s) := by
+      rw [← dist_eq_norm]
+      have := dist_triangle w ζ η
+      rw [mem_ball] at hw
+      rw [mem_ball, dist_comm] at hη
+      linarith
+    rw [← dist_eq_norm ζ, Real.log_div (by positivity) h4.ne']
+    linarith [Real.log_le_log h3 h9]
+  have hnn : 0 ≤ᵐ[μ.restrict (ball ζ (2 * s))] fun η ↦ Real.log (2 * (2 * s) / dist ζ η) := by
+    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (hne ζ)] with η hη h2
+    have h4 : 0 < dist ζ η := dist_pos.2 h2.symm
+    rw [mem_ball, dist_comm] at hη
+    exact Real.log_nonneg ((one_le_div h4).2 (by linarith))
+  have htop : ENNReal.ofReal C₅ * μ (ball ζ (2 * s)) ≠ ∞ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hμ.measure_ball_lt_top ζ _).ne
+  have hmeas : AEStronglyMeasurable (fun η ↦ Real.log (2 * (2 * s) / dist ζ η))
+      (μ.restrict (ball ζ (2 * s))) := by
+    exact (Real.measurable_log.comp
+      (measurable_const.div (measurable_const.dist measurable_id))).aestronglyMeasurable
+  have hi : IntegrableOn (fun η ↦ Real.log (2 * (2 * s) / dist ζ η)) (ball ζ (2 * s)) μ :=
+    (lintegral_ofReal_ne_top_iff_integrable hmeas hnn).1 (ne_top_of_le_ne_top htop h5)
+  have hle : ∫ η in ball ζ (2 * s), Real.log (2 * (2 * s) / dist ζ η) ∂μ ≤
+      C₅ * μ.real (ball ζ (2 * s)) := by
+    rw [integral_eq_lintegral_of_nonneg_ae hnn hmeas]
+    refine (ENNReal.toReal_mono htop h5).trans_eq ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₅.le, measureReal_def]
+  have h := integral_mono_ae (i1.sub i2) hi hae
+  simp only [Pi.sub_apply] at h
+  rw [integral_sub i1 i2] at h
+  simp only [MMO.localPotential]
+  rw [← mul_sub]
+  exact mul_le_mul_of_nonneg_left (h.trans hle) (by positivity)
+
 /-- The mean of a doubling weight over a disc exceeds the value at the centre by at most
 `C μ(D)`. -/
 theorem average_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
@@ -75,7 +131,7 @@ theorem average_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
   have hball : rhoBall μ ζ (2 * s / massRadius μ ζ) = ball ζ (2 * s) := by rw [rhoBall, hR]
   rw [hR] at hdec
   rw [hball] at hH hdec
-  set p := MMO.localPotential μ ζ (2 * s) with hp
+  set p := MMO.localPotential μ ζ (2 * s)
   have : Continuous p := continuous_localPotential hμ ζ (2 * s)
   have hsub : ball ζ s ⊆ ball ζ (2 * s) := ball_subset_ball (by linarith)
   have hHc : ContinuousOn H (closedBall ζ s) :=
@@ -85,67 +141,14 @@ theorem average_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
     ((Complex.continuous_re.comp_continuousOn hHc).integrableOn_compact
       (isCompact_closedBall ζ s)).mono_set ball_subset_closedBall
   have hre0 : ∫ w in ball ζ s, (H w).re = 0 := by
-    rw [setIntegral_ball_eq_circle hs.le hre]
-    refine setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ ?_
-    have hr' : |r| < 2 * s := by rw [abs_of_pos hr.1]; linarith [hr.2]
-    have hd : DiffContOnCl ℂ H (ball ζ |r|) := by
-      refine DifferentiableOn.diffContOnCl (hH.mono ?_)
-      exact closure_ball_subset_closedBall.trans (closedBall_subset_ball hr')
-    have hci : CircleIntegrable H ζ r :=
-      ContinuousOn.circleIntegrable' (hH.continuousOn.mono
-        (sphere_subset_closedBall.trans (closedBall_subset_ball hr')))
-    have h := Complex.reCLM.circleAverage_comp_comm hci
-    rw [hd.circleAverage, hH0, map_zero] at h
-    have h' : Real.circleAverage (fun w ↦ (H w).re) ζ r = 0 := h
-    rw [h', mul_zero]
+    have hd : DiffContOnCl ℂ H (ball ζ s) := DifferentiableOn.diffContOnCl <| hH.mono <|
+      closure_ball_subset_closedBall.trans (closedBall_subset_ball (by linarith))
+    rw [hd.setIntegral_ball_re hs.le, hH0, Complex.zero_re, mul_zero]
   have hfin : ∀ R : ℝ, μ (ball ζ R) ≠ ∞ := fun R ↦ (hμ.measure_ball_lt_top ζ R).ne
-  set m := μ.real (ball ζ (2 * s)) with hm
+  set m := μ.real (ball ζ (2 * s))
   -- the upper bound of `p w - p ζ`
-  have hpw : ∀ w ∈ ball ζ s, p w - p ζ ≤ (2 * Real.pi)⁻¹ * (C₅ * m) := by
-    intro w hw
-    have i1 := integrableOn_log_norm_sub_ball hμ w ζ (2 * s)
-    have i2 := integrableOn_log_norm_sub_ball hμ ζ ζ (2 * s)
-    have hne : ∀ x : ℂ, ∀ᵐ η ∂μ, η ≠ x := fun x ↦ by
-      rw [ae_iff]
-      simpa using hμ.measure_singleton x
-    have hae : (fun η ↦ Real.log ‖w - η‖ - Real.log ‖ζ - η‖) ≤ᵐ[μ.restrict (ball ζ (2 * s))]
-        fun η ↦ Real.log (2 * (2 * s) / dist ζ η) := by
-      filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (hne w),
-        ae_restrict_of_ae (hne ζ)] with η hη h1 h2
-      have h3 : 0 < ‖w - η‖ := norm_pos_iff.2 (sub_ne_zero.2 h1.symm)
-      have h4 : 0 < dist ζ η := dist_pos.2 h2.symm
-      have h5 : ‖w - η‖ ≤ 2 * (2 * s) := by
-        rw [← dist_eq_norm]
-        have := dist_triangle w ζ η
-        rw [mem_ball] at hw
-        rw [mem_ball, dist_comm] at hη
-        linarith
-      rw [← dist_eq_norm ζ, Real.log_div (by positivity) h4.ne']
-      linarith [Real.log_le_log h3 h5]
-    have hnn : 0 ≤ᵐ[μ.restrict (ball ζ (2 * s))] fun η ↦ Real.log (2 * (2 * s) / dist ζ η) := by
-      filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (hne ζ)] with η hη h2
-      have h4 : 0 < dist ζ η := dist_pos.2 h2.symm
-      rw [mem_ball, dist_comm] at hη
-      exact Real.log_nonneg ((one_le_div h4).2 (by linarith))
-    have h5' := h5 μ hμ ζ (2 * s) (by linarith)
-    have htop : ENNReal.ofReal C₅ * μ (ball ζ (2 * s)) ≠ ∞ :=
-      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hfin _)
-    have hmeas : AEStronglyMeasurable (fun η ↦ Real.log (2 * (2 * s) / dist ζ η))
-        (μ.restrict (ball ζ (2 * s))) := by
-      exact (Real.measurable_log.comp
-        (measurable_const.div (measurable_const.dist measurable_id))).aestronglyMeasurable
-    have hi : IntegrableOn (fun η ↦ Real.log (2 * (2 * s) / dist ζ η)) (ball ζ (2 * s)) μ :=
-      (lintegral_ofReal_ne_top_iff_integrable hmeas hnn).1 (ne_top_of_le_ne_top htop h5')
-    have hle : ∫ η in ball ζ (2 * s), Real.log (2 * (2 * s) / dist ζ η) ∂μ ≤ C₅ * m := by
-      rw [integral_eq_lintegral_of_nonneg_ae hnn hmeas]
-      refine (ENNReal.toReal_mono htop h5').trans_eq ?_
-      rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₅.le, hm, measureReal_def]
-    have h := integral_mono_ae (i1.sub i2) hi hae
-    simp only [Pi.sub_apply] at h
-    rw [integral_sub i1 i2] at h
-    simp only [hp, MMO.localPotential]
-    rw [← mul_sub]
-    exact mul_le_mul_of_nonneg_left (h.trans hle) (by positivity)
+  have hpw : ∀ w ∈ ball ζ s, p w - p ζ ≤ (2 * Real.pi)⁻¹ * (C₅ * m) := fun w hw ↦
+    localPotential_sub_le hμ hs hw hC₅ (h5 μ hμ ζ (2 * s) (by linarith))
   have hdbl : m ≤ max (Cd : ℝ) 1 * μ.real (ball ζ s) := by
     have h := hd ζ s hs
     have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (hfin s)) h
@@ -163,12 +166,12 @@ theorem average_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
         _ = _ := by ring
     linarith
   have hconst : IntegrableOn (fun _ : ℂ ↦ φ ζ + M) (ball ζ s) :=
-    integrableOn_ball_of_continuous continuous_const ζ s
-  have hint := setIntegral_mono_on (integrableOn_ball_of_continuous hφc ζ s) (hconst.add hre)
+    continuousOn_const.integrableOn_ball
+  have hint := setIntegral_mono_on (hφc.continuousOn.integrableOn_ball) (hconst.add hre)
     measurableSet_ball hpw'
   simp only [Pi.add_apply] at hint
   rw [integral_add hconst hre, hre0, add_zero, setIntegral_const,
-    volume_real_ball_complex hs.le, smul_eq_mul] at hint
+    Complex.volume_real_ball _ hs.le, smul_eq_mul] at hint
   rwa [← div_eq_inv_mul, div_le_iff₀' (by positivity)]
 
 /-- The deterministic part of Lemma 5.3: if `log |g| - φ ≥ -A` at the centre `ζ` and
@@ -184,7 +187,7 @@ theorem integral_abs_log_sub_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
   have hg0 : g ≠ 0 := fun h ↦ hgζ (by simp [h])
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hlog := integrableOn_log_ball hg hg0 ζ s
-  have hφi := integrableOn_ball_of_continuous hφc ζ s
+  have hφi : IntegrableOn φ (ball ζ s) := hφc.continuousOn.integrableOn_ball
   set v : ℂ → ℝ := fun z ↦ Real.log ‖g z‖ - φ z with hv
   have hvi : IntegrableOn v (ball ζ s) := hlog.sub hφi
   have hne : ∀ᵐ z : ℂ, g z ≠ 0 := by
@@ -201,10 +204,10 @@ theorem integral_abs_log_sub_weight_le (Cd : ℝ≥0) : ∃ C : ℝ, 0 < C ∧
       linarith
     exact abs_le.2 ⟨by linarith, by linarith⟩
   have hc : IntegrableOn (fun _ : ℂ ↦ 2 * A) (ball ζ s) :=
-    integrableOn_ball_of_continuous continuous_const ζ s
+    continuousOn_const.integrableOn_ball
   have h := integral_mono_ae hvi.abs (hc.sub hvi) hae
   simp only [Pi.sub_apply] at h
-  rw [integral_sub hc hvi, setIntegral_const, volume_real_ball_complex hs.le, smul_eq_mul] at h
+  rw [integral_sub hc hvi, setIntegral_const, Complex.volume_real_ball _ hs.le, smul_eq_mul] at h
   refine h.trans ?_
   have hπ : (0 : ℝ) < Real.pi * s ^ 2 := by positivity
   have h1 := log_norm_le_average hg hgζ hs
@@ -481,6 +484,98 @@ theorem measure_forall_le_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoub
   have h1 := mul_le_mul_of_nonneg_right hScard (mul_nonneg hδ.le hL0.le)
   nlinarith
 
+/-- If `|f| ≤ e^{Lφ + AL}` on a neighbourhood of a disc `D(w, s)`, `|f| > e^{Lφ - AL}` at some
+point of it, and `μ(D(w, 3s)) ≤ A`, then `∫_{D(w, s)} |log |f| - Lφ| ≤ 8 C s² A L`, where `C` is
+the constant of `integral_abs_log_sub_weight_le`. -/
+private theorem integral_abs_log_le_of_exists_gt {Cd : ℝ≥0} {Cl : ℝ} (hCl : 0 < Cl)
+    (hlem : ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ g : ℂ → ℂ, Differentiable ℂ g → ∀ (ζ : ℂ) (s A : ℝ), 0 < s → 0 ≤ A → g ζ ≠ 0 →
+        -A ≤ Real.log ‖g ζ‖ - φ ζ → (∀ z ∈ ball ζ s, ‖g z‖ ≤ Real.exp (φ z + A)) →
+        ∫ z in ball ζ s, |Real.log ‖g z‖ - φ z| ≤ Cl * s ^ 2 * (A + μ.real (ball ζ s)))
+    {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) (hd : IsDoublingWith μ Cd)
+    {f : ℂ → ℂ} (hf : Differentiable ℂ f) {L A R s : ℝ} (hL : 0 < L) (hA : 0 < A) (hs : 0 < s)
+    (hs1 : s ≤ 1) {w : ℂ} (hw : ‖w‖ ≤ R) (hsmall : μ.real (ball w (3 * s)) ≤ A)
+    (hup : ∀ z ∈ closedBall (0 : ℂ) (R + 3), ‖f z‖ ≤ Real.exp (L * φ z + A * L))
+    (hlow : ∃ ζ ∈ ball w s, Real.exp (L * φ ζ - A * L) < ‖f ζ‖) :
+    IntegrableOn (fun z ↦ |Real.log ‖f z‖ - L * φ z|) (ball w s) ∧
+      ∫ z in ball w s, |Real.log ‖f z‖ - L * φ z| ≤ Cl * (2 * s) ^ 2 * (L * (2 * A)) := by
+  have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  obtain ⟨ζ, hζ, hζf⟩ := hlow
+  have hfζ : 0 < ‖f ζ‖ := (Real.exp_pos _).trans hζf
+  have hζ0 : f ζ ≠ 0 := norm_pos_iff.1 hfζ
+  have hf0 : f ≠ 0 := fun h ↦ hζ0 (by rw [h]; rfl)
+  have hζw : dist ζ w < s := hζ
+  have hζR : ‖ζ‖ ≤ R + 1 := by
+    have := norm_le_norm_add_norm_sub' ζ w
+    rw [← dist_eq_norm] at this
+    linarith
+  have hsubw : ball w s ⊆ ball ζ (2 * s) := ball_subset_ball' (by
+    rw [dist_comm]; linarith)
+  set v : ℂ → ℝ := fun z ↦ |Real.log ‖f z‖ - L * φ z|
+  have hvi : IntegrableOn v (ball ζ (2 * s)) :=
+    ((integrableOn_log_ball hf hf0 ζ (2 * s)).sub
+      (continuous_const.mul hφc).continuousOn.integrableOn_ball).abs
+  have h4 := hlem (fun z ↦ L * φ z) (scaled L μ) (hφ.scaled hL) (hd.scaled L) f hf ζ
+    (2 * s) (A * L) (by positivity) (by positivity) hζ0 ?_ ?_
+  rotate_left
+  · have h5 := Real.log_lt_log (Real.exp_pos _) hζf
+    rw [Real.log_exp] at h5
+    linarith
+  · intro z hz
+    refine hup z ?_
+    rw [mem_closedBall, dist_zero_right]
+    have := norm_le_norm_add_norm_sub' z ζ
+    rw [← dist_eq_norm] at this
+    rw [mem_ball] at hz
+    linarith
+  refine ⟨hvi.mono_set hsubw, ?_⟩
+  refine (setIntegral_mono_set hvi (ae_of_all _ fun _ ↦ abs_nonneg _)
+    (ae_of_all _ hsubw)).trans (h4.trans ?_)
+  have h5 : (scaled L μ).real (ball ζ (2 * s)) ≤ L * A := by
+    rw [scaled, measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal hL.le]
+    refine mul_le_mul_of_nonneg_left (le_trans ?_ hsmall) hL.le
+    exact measureReal_mono (ball_subset_ball' (by linarith)) (hμ.measure_ball_lt_top _ _).ne
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
+/-- The sum of the bounds over a covering of `D(0, R)` by at most `(8 R / s + 5)²` discs of radius
+`s ≤ 1` is at most `δ L`, for `A` small. -/
+private theorem card_mul_le {J R s Cl A δ L : ℝ} (hR : 0 < R) (hs : 0 < s) (hs1 : s ≤ 1)
+    (hCl : 0 < Cl) (hL : 0 < L) (hJ : J ≤ (8 * R / s + 5) ^ 2)
+    (hA : A = δ / (2 * (676 * Cl * (R + 1) ^ 2))) (hA0 : 0 ≤ A) :
+    J * (Cl * (2 * s) ^ 2 * (L * (2 * A))) ≤ δ * L := by
+  have h1 : J * s ^ 2 ≤ 169 * (R + 1) ^ 2 := by
+    have h4 : (8 * R / s + 5) * s ≤ 13 * (R + 1) := by
+      rw [add_mul, div_mul_cancel₀ _ hs.ne']
+      linarith
+    have h5 := pow_le_pow_left₀ (by positivity) h4 2
+    rw [mul_pow, mul_pow] at h5
+    have h6 := mul_le_mul_of_nonneg_right hJ (sq_nonneg s)
+    linarith
+  have h2 : 676 * Cl * (R + 1) ^ 2 * A = δ / 2 := by
+    rw [hA]
+    field_simp
+  calc J * (Cl * (2 * s) ^ 2 * (L * (2 * A)))
+      = (J * s ^ 2) * (8 * Cl * L * A) := by ring
+    _ ≤ (169 * (R + 1) ^ 2) * (8 * Cl * L * A) := by gcongr
+    _ = 2 * (676 * Cl * (R + 1) ^ 2 * A) * L := by ring
+    _ = δ * L := by rw [h2]; ring
+
+/-- The union bound for one event, finitely many others and a null set, all of the first two
+kinds of probability at most `b`. -/
+private theorem measure_union_union_le {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    (S : Finset ι) {E₀ Z : Set Ω} {E : ι → Set Ω} {b : ℝ} (h0 : P E₀ ≤ ENNReal.ofReal b)
+    (h1 : ∀ i ∈ S, P (E i) ≤ ENNReal.ofReal b) (hZ : P Z = 0) :
+    P (E₀ ∪ (⋃ i ∈ S, E i) ∪ Z) ≤ ENNReal.ofReal (((S.card : ℝ) + 1) * b) := by
+  refine (measure_union_le _ _).trans ?_
+  rw [hZ, add_zero]
+  refine (measure_union_le _ _).trans
+    ((add_le_add h0 ((measure_biUnion_finset_le S E).trans (Finset.sum_le_sum h1))).trans_eq ?_)
+  rw [Finset.sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_add (Nat.cast_nonneg _) zero_le_one, ENNReal.ofReal_natCast,
+    ENNReal.ofReal_one]
+  ring
+
 /-- **Lemma 5.1.** -/
 theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     (C c ε R : ℝ) {δ : ℝ} (hδ : 0 < δ) : ∃ c' L₀ : ℝ, 0 < c' ∧ 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L →
@@ -500,11 +595,8 @@ theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
     exact zero_le
   obtain ⟨Cd, hd⟩ := hφ.doubling
   have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
-  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   obtain ⟨Cl, hCl, hlem⟩ := integral_abs_log_sub_weight_le Cd
-  set Q : ℝ := 676 * Cl * (R + 1) ^ 2 with hQ
-  have hQ0 : 0 < Q := by positivity
-  set A' : ℝ := δ / (2 * Q) with hA'
+  set A' : ℝ := δ / (2 * (676 * Cl * (R + 1) ^ 2)) with hA'
   have hA'0 : 0 < A' := by positivity
   obtain ⟨s, hs0, hs1, hsmall⟩ := exists_measure_ball_le hμ R hA'0
   obtain ⟨S, hSR, hScard, hScov⟩ := exists_finset_cover hR.le hs0
@@ -515,20 +607,13 @@ theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
           ENNReal.ofReal (Real.exp (-(c' * L ^ 2))) := fun w ↦
     measure_forall_le_le.{v} hφ C c ε w hs0 hA'0
   choose cp Lp hcp _ hP using hpts
-  obtain ⟨c₀, hc₀, hc₀1, hc₀S⟩ : ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 ∧ ∀ w ∈ S, c₀ ≤ cp w := by
-    have h : (insert 1 (S.image cp)).Nonempty := Finset.insert_nonempty _ _
-    refine ⟨(insert 1 (S.image cp)).min' h, ?_,
-      Finset.min'_le _ _ (Finset.mem_insert_self _ _),
-      fun w hw ↦ Finset.min'_le _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hw))⟩
-    rcases Finset.mem_insert.1 (Finset.min'_mem _ h) with h1 | h1
-    · rw [h1]
-      exact one_pos
-    · obtain ⟨w, -, hw⟩ := Finset.mem_image.1 h1
-      rw [← hw]
-      exact hcp w
-  obtain ⟨L₁, hL₁⟩ : ∃ L₁ : ℝ, ∀ w ∈ S, Lp w ≤ L₁ := by
-    obtain ⟨L₁, hL₁⟩ := (S.image Lp).bddAbove
-    exact ⟨L₁, fun w hw ↦ hL₁ (Finset.mem_image_of_mem _ hw)⟩
+  obtain ⟨c₀, ⟨hc₀1, hc₀S⟩, hc₀ : 0 < c₀⟩ : ∃ c₀ : ℝ, (c₀ ≤ 1 ∧ ∀ w ∈ S, c₀ ≤ cp w) ∧
+      c₀ ∈ Ioi (0 : ℝ) := by
+    refine (Filter.Eventually.and (f := 𝓝[>] (0 : ℝ)) (.and ?_ ?_) self_mem_nhdsWithin).exists
+    · exact nhdsWithin_le_nhds (eventually_le_nhds one_pos)
+    · exact (S.eventually_all).2 fun w _ ↦ nhdsWithin_le_nhds (eventually_le_nhds (hcp w))
+  obtain ⟨L₁, hL₁⟩ : ∃ L₁ : ℝ, ∀ w ∈ S, Lp w ≤ L₁ :=
+    ((S.eventually_all).2 fun w _ ↦ eventually_ge_atTop (Lp w)).exists
   obtain ⟨L₂, -, hup⟩ := measure_exists_gt_le.{v} hφ C c ε (R + 3) hA'0
   obtain ⟨L₃, hL₃0, htail⟩ := exists_mul_exp_neg_le (J := (S.card : ℝ) + 1) (by positivity) hc₀
   refine ⟨c₀ / 2, max L₃ (max L₁ L₂), by positivity, lt_max_of_lt_left hL₃0,
@@ -561,46 +646,10 @@ theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
         ∫ z in ball w s, v z ≤ Cl * (2 * s) ^ 2 * (L * (2 * A')) := by
       intro w hw
       have h3 := h1 w hw
-      simp only [hE, mem_ofPred_eq, not_forall, not_le] at h3
+      simp only [hE, mem_ofPred_eq, not_forall, not_le, ← hfdef] at h3
       obtain ⟨ζ, hζ, hζf⟩ := h3
-      rw [← hfdef] at hζf
-      have hfζ : 0 < ‖f ζ‖ := (Real.exp_pos _).trans hζf
-      have hζ0 : f ζ ≠ 0 := norm_pos_iff.1 hfζ
-      have hf0 : f ≠ 0 := fun h ↦ hζ0 (by rw [h]; rfl)
-      have hwR : ‖w‖ ≤ R := by simpa using hSR w hw
-      have hζw : dist ζ w < s := hζ
-      have hζR : ‖ζ‖ ≤ R + 1 := by
-        have := norm_le_norm_add_norm_sub' ζ w
-        rw [← dist_eq_norm] at this
-        linarith
-      have hsubw : ball w s ⊆ ball ζ (2 * s) := ball_subset_ball' (by
-        rw [dist_comm]; linarith)
-      have hvi : IntegrableOn v (ball ζ (2 * s)) :=
-        ((integrableOn_log_ball hf hf0 ζ (2 * s)).sub
-          (integrableOn_ball_of_continuous (continuous_const.mul hφc) ζ (2 * s))).abs
-      have h4 := hlem (fun z ↦ L * φ z) (scaled L μ) (hφ.scaled hL0) (hd.scaled L) f hf ζ
-        (2 * s) (A' * L) (by positivity) (by positivity) hζ0 ?_ ?_
-      rotate_left
-      · have h5 := Real.log_lt_log (Real.exp_pos _) hζf
-        rw [Real.log_exp] at h5
-        linarith
-      · intro z hz
-        refine hupb z ?_
-        rw [mem_closedBall, dist_zero_right]
-        have := norm_le_norm_add_norm_sub' z ζ
-        rw [← dist_eq_norm] at this
-        rw [mem_ball] at hz
-        linarith
-      refine ⟨hvi.mono_set hsubw, ?_⟩
-      refine (setIntegral_mono_set hvi (ae_of_all _ fun _ ↦ abs_nonneg _)
-        (ae_of_all _ hsubw)).trans (h4.trans ?_)
-      have h5 : (scaled L μ).real (ball ζ (2 * s)) ≤ L * A' := by
-        rw [measureReal_def, scaled, smul_apply, smul_eq_mul, ENNReal.toReal_mul,
-          ENNReal.toReal_ofReal hL0.le, ← measureReal_def]
-        refine mul_le_mul_of_nonneg_left (le_trans ?_ (hsmall w (hSR w hw))) hL0.le
-        exact measureReal_mono (ball_subset_ball' (by linarith))
-          (hμ.measure_ball_lt_top _ _).ne
-      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      exact integral_abs_log_le_of_exists_gt hCl hlem hφ hd hf hL0 hA'0 hs0 hs1
+        (by simpa using hSR w hw) (hsmall w (hSR w hw)) hupb ⟨ζ, hζ, hζf⟩
     have hcov : ball (0 : ℂ) R ⊆ ⋃ w ∈ S, ball w s := by
       intro x hx
       obtain ⟨w, hw, hxw⟩ := hScov x (ball_subset_closedBall hx)
@@ -608,23 +657,8 @@ theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
     have h3 := (setIntegral_le_sum_of_subset (ν := volume) (F := v) (fun _ ↦ abs_nonneg _) S
       (fun w hw ↦ (hdisc w hw).1) hcov).trans (Finset.sum_le_sum fun w hw ↦ (hdisc w hw).2)
     rw [Finset.sum_const, nsmul_eq_mul] at h3
-    have hJ : (S.card : ℝ) * s ^ 2 ≤ 169 * (R + 1) ^ 2 := by
-      have h4 : (8 * R / s + 5) * s ≤ 13 * (R + 1) := by
-        rw [add_mul, div_mul_cancel₀ _ hs0.ne']
-        linarith
-      have h5 := pow_le_pow_left₀ (by positivity) h4 2
-      rw [mul_pow, mul_pow] at h5
-      have h6 := mul_le_mul_of_nonneg_right hScard (sq_nonneg s)
-      linarith
-    have h4 : (S.card : ℝ) * (Cl * (2 * s) ^ 2 * (L * (2 * A'))) ≤ δ * L := by
-      have h5 : Q * A' = δ / 2 := by
-        rw [hA']
-        field_simp
-      calc (S.card : ℝ) * (Cl * (2 * s) ^ 2 * (L * (2 * A')))
-          = ((S.card : ℝ) * s ^ 2) * (8 * Cl * L * A') := by ring
-        _ ≤ (169 * (R + 1) ^ 2) * (8 * Cl * L * A') := by gcongr
-        _ = 2 * (Q * A') * L := by rw [hQ]; ring
-        _ = δ * L := by rw [h5]; ring
+    have h4 : (S.card : ℝ) * (Cl * (2 * s) ^ 2 * (L * (2 * A'))) ≤ δ * L :=
+      card_mul_le hR hs0 hs1 hCl hL0 hScard hA' hA'0.le
     exact absurd hω (not_lt.2 (h3.trans h4))
   have h0 : P E₀ ≤ ENNReal.ofReal (Real.exp (-(c₀ * L ^ 2))) := by
     refine (hup L hL2 u hu Ω P a ha).trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
@@ -635,18 +669,7 @@ theorem measure_integral_abs_log_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
     refine (hP w L ((hL₁ w hw).trans hL1) u hu Ω P a ha).trans
       (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg ?_)))
     exact mul_le_mul_of_nonneg_right (hc₀S w hw) (sq_nonneg L)
-  refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
-  rw [hZ0, add_zero]
-  refine (measure_union_le _ _).trans
-    ((add_le_add h0 ((measure_biUnion_finset_le S E).trans (Finset.sum_le_sum h1))).trans ?_)
-  rw [Finset.sum_const, nsmul_eq_mul]
-  have e : ENNReal.ofReal (Real.exp (-(c₀ * L ^ 2))) +
-      (S.card : ℝ≥0∞) * ENNReal.ofReal (Real.exp (-(c₀ * L ^ 2))) =
-        ENNReal.ofReal (((S.card : ℝ) + 1) * Real.exp (-(c₀ * L ^ 2))) := by
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add (Nat.cast_nonneg _) zero_le_one,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_one]
-    ring
-  rw [e]
+  refine (measure_mono hsub).trans ((measure_union_union_le S h0 h1 hZ0).trans ?_)
   exact ENNReal.ofReal_le_ofReal (htail L hL3)
 
 /-- The large deviations estimate for `∫ ψ dn`, in additive form. -/
@@ -658,7 +681,6 @@ theorem measure_abs_integral_zeroMeasure_sub_gt_le {φ : ℂ → ℝ} {μ : Meas
     ∀ (Ω : Type v) [MeasurableSpace Ω] (P : Measure Ω) (a : ℕ → Ω → ℂ), IsGaussianSeq a P →
       P {ω | δ < |linStat (gaf u a ω) L ψ - (2 * Real.pi)⁻¹ * ∫ z, ψ z ∂μ|} ≤
         ENNReal.ofReal (Real.exp (-(c' * L ^ 2))) := by
-  have hχ : ContDiff ℝ (⊤ : ℕ∞) ψ := hψ
   have hψ2 : ContDiff ℝ 2 ψ := hψ.of_le (WithTop.coe_le_coe.2 le_top)
   have hΔc : Continuous (Δ ψ) := hψ2.continuous_laplacian
   have hΔs : HasCompactSupport (Δ ψ) := hψc.laplacian
@@ -693,14 +715,14 @@ theorem measure_abs_integral_zeroMeasure_sub_gt_le {φ : ℂ → ℝ} {μ : Meas
     (hφc.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
   have i3 : IntegrableOn (fun z ↦ |Real.log ‖f z‖ - L * φ z|) (ball 0 R) :=
     ((integrableOn_log_ball hf hf0 0 R).sub
-      (integrableOn_ball_of_continuous (continuous_const.mul hφc) 0 R)).abs
+      (continuous_const.mul hφc).continuousOn.integrableOn_ball).abs
   set I := ∫ z in ball (0 : ℂ) R, |Real.log ‖f z‖ - L * φ z| with hI
   set J := ∫ z, Δ ψ z * (Real.log ‖f z‖ - L * φ z) with hJ
   have e : linStat f L ψ - (2 * Real.pi)⁻¹ * ∫ z, ψ z ∂μ = (2 * Real.pi * L)⁻¹ * J := by
     have h1 : J = (∫ z, Δ ψ z * Real.log ‖f z‖) - L * ∫ z, ψ z ∂μ := by
       rw [← hweak, ← integral_const_mul, ← integral_sub i1 (i2.const_mul L), hJ]
       exact integral_congr_ae (ae_of_all _ fun z ↦ by ring)
-    rw [linStat, integral_zeroMeasure hf hf0 hχ hψc, h1]
+    rw [linStat, integral_zeroMeasure hf hf0 hψ hψc, h1]
     field_simp
   have hJI : |J| ≤ M * I := by
     have h0 : J = ∫ z in ball (0 : ℂ) R, Δ ψ z * (Real.log ‖f z‖ - L * φ z) := by

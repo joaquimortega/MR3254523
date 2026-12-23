@@ -6,12 +6,13 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import RandomZeros.GAF.Zeros
-public import RandomZeros.System
 
 /-!
 # Large deviations: the maximum on a disc of radius ρ
 
-The Gaussian tail of the maximum of `|f| e^{-φ}` on `D^1(z₀)`.
+The Gaussian tail of the maximum of `|f| e^{-φ}` on `D^1(z₀)`.  The square of the maximum is at
+most a constant times the integral `Y` of `|f|² e^{-2φ}` over `D^3(z₀)` for `σ`, and
+`E exp(λY) ≤ 2` for `λ` small, by Jensen's inequality and Fubini.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -68,7 +69,140 @@ private theorem lintegral_exp_normGaf_le {Ω : Type v} [MeasurableSpace Ω] {P :
     map_norm_sq_properComplexGaussianScalar]
   exact lintegral_exp_half_expMeasure
 
-/-- Proof of `measure_exists_large_le`. -/
+/-- Jensen's inequality for the exponential and a finite measure of mass `m`:
+`e^{∫ f dν} ≤ m⁻¹ ∫ e^{m f} dν`. -/
+private theorem ofReal_exp_integral_le {X : Type*} [MeasurableSpace X] {ν : Measure X}
+    [IsFiniteMeasure ν] [NeZero ν] {f : X → ℝ} (hf : Integrable f ν)
+    (hexp : Integrable (fun x ↦ Real.exp (ν.real univ * f x)) ν) :
+    ENNReal.ofReal (Real.exp (∫ x, f x ∂ν)) ≤
+      (ν univ)⁻¹ * ∫⁻ x, ENNReal.ofReal (Real.exp (ν.real univ * f x)) ∂ν := by
+  set m := ν.real univ with hm
+  have hm0 : 0 < m := by
+    rw [hm, measureReal_def]
+    exact ENNReal.toReal_pos (by simpa using NeZero.ne ν) (measure_ne_top _ _)
+  have hj := convexOn_exp.map_average_le (μ := ν) (f := fun x ↦ m * f x)
+    Real.continuous_exp.continuousOn isClosed_univ (ae_of_all _ fun _ ↦ mem_univ _)
+    (hf.const_mul m) hexp
+  rw [average_eq, average_eq, ← hm, smul_eq_mul, smul_eq_mul, integral_const_mul,
+    inv_mul_cancel_left₀ hm0.ne'] at hj
+  have hmν : ν univ = ENNReal.ofReal m := (ofReal_measureReal (measure_ne_top _ _)).symm
+  rw [← ofReal_integral_eq_lintegral_ofReal hexp (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), hmν,
+    ← ENNReal.ofReal_inv_of_pos hm0, ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal hj
+
+/-- `E exp(k |f(w)|² e^{-2 φ(w)}) ≤ 2` if `0 ≤ k` and `k C ≤ 1/2`, where
+`K(w, w) ≤ C e^{2 φ(w)}`. -/
+private theorem lintegral_exp_norm_sq_gaf_le {Ω : Type v} [MeasurableSpace Ω] {P : Measure Ω}
+    {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {φ : ℂ → ℝ}
+    {C k : ℝ} {w : ℂ} (hw : 0 < (covKernel u w w).re)
+    (hdiag : (covKernel u w w).re ≤ C * Real.exp (2 * φ w)) (hk : 0 ≤ k) (hkC : k * C ≤ 1 / 2)
+    {F : Ω → ℂ → ℂ} (hF : ∀ᵐ ω ∂P, gaf u a ω w = F ω w) :
+    ∫⁻ ω, ENNReal.ofReal (Real.exp (k * (‖F ω w‖ * Real.exp (-φ w)) ^ 2)) ∂P ≤ 2 := by
+  refine le_trans (lintegral_mono_ae ?_) (lintegral_exp_normGaf_le hu ha hw)
+  filter_upwards [hF] with ω hω
+  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+  have e : (‖F ω w‖ * Real.exp (-φ w)) ^ 2 = ‖normGaf u a ω w‖ ^ 2 *
+      ((covKernel u w w).re * Real.exp (-(2 * φ w))) := by
+    simp only [normGaf, norm_div, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (Real.sqrt_nonneg _), hω]
+    rw [div_pow, Real.sq_sqrt hw.le, mul_pow, ← Real.exp_natCast_mul]
+    field_simp
+    push_cast
+    ring_nf
+  have h1 : (covKernel u w w).re * Real.exp (-(2 * φ w)) ≤ C := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+    exact hdiag
+  calc k * (‖F ω w‖ * Real.exp (-φ w)) ^ 2
+      = ‖normGaf u a ω w‖ ^ 2 * (k * ((covKernel u w w).re * Real.exp (-(2 * φ w)))) := by
+        rw [e]; ring
+    _ ≤ ‖normGaf u a ω w‖ ^ 2 * (1 / 2) := by
+        gcongr
+        exact le_trans (by gcongr) hkC
+    _ = ‖normGaf u a ω w‖ ^ 2 / 2 := by ring
+
+/-- The measure `σ` restricted to `D^3(z₀)` is nonzero and of mass at most `9 A`. -/
+private theorem sigma_restrict_rhoBall {μ : Measure ℂ} {z₀ : ℂ} {A : ℝ} (hA : 0 < A)
+    (hσ1 : ENNReal.ofReal (A⁻¹ * 3 ^ 2) ≤ sigmaMeasure μ (rhoBall μ z₀ 3))
+    (hσ2 : sigmaMeasure μ (rhoBall μ z₀ 3) ≤ ENNReal.ofReal (A * 3 ^ 2)) :
+    IsFiniteMeasure ((sigmaMeasure μ).restrict (rhoBall μ z₀ 3)) ∧
+      NeZero ((sigmaMeasure μ).restrict (rhoBall μ z₀ 3)) ∧
+      ((sigmaMeasure μ).restrict (rhoBall μ z₀ 3)).real univ ≤ 9 * A := by
+  refine ⟨⟨?_⟩, ⟨fun h ↦ ?_⟩, ?_⟩
+  · rw [Measure.restrict_apply_univ]
+    exact hσ2.trans_lt ENNReal.ofReal_lt_top
+  · rw [Measure.restrict_eq_zero] at h
+    rw [h, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hσ1
+    exact absurd hσ1 (not_le.2 (by positivity))
+  · rw [measureReal_def, Measure.restrict_apply_univ]
+    refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hσ2.trans_eq ?_)
+    congr 1
+    ring
+
+/-- If `t < |g(z)| e^{-φ(z)}` at a point `z ∈ D^1(z₀)` and `g` satisfies the sub-mean value
+inequality on `D^1(z)` with constant `C₁`, then `t² / C₁` is at most the integral of
+`|g|² e^{-2φ}` over `D^3(z₀)`. -/
+private theorem sq_div_le_integral_sigma {μ : Measure ℂ} {φ : ℂ → ℝ} {g : ℂ → ℂ} {z₀ z : ℂ} {C₁ t
+    : ℝ} (hC₁ : 0 < C₁)
+    (hmv : ENNReal.ofReal (‖g z‖ * Real.exp (-φ z)) ^ (2 : ℝ) ≤
+      ENNReal.ofReal C₁ * ∫⁻ w in rhoBall μ z 1,
+        ENNReal.ofReal (‖g w‖ * Real.exp (-φ w)) ^ (2 : ℝ) ∂sigmaMeasure μ)
+    (hz : z ∈ rhoBall μ z₀ 1)
+    (hint : Integrable (fun w ↦ (‖g w‖ * Real.exp (-φ w)) ^ 2)
+      ((sigmaMeasure μ).restrict (rhoBall μ z₀ 3)))
+    (ht : 0 ≤ t) (htz : t < ‖g z‖ * Real.exp (-φ z)) :
+    t ^ 2 / C₁ ≤ ∫ w in rhoBall μ z₀ 3, (‖g w‖ * Real.exp (-φ w)) ^ 2 ∂sigmaMeasure μ := by
+  set Y := ∫ w in rhoBall μ z₀ 3, (‖g w‖ * Real.exp (-φ w)) ^ 2 ∂sigmaMeasure μ with hY
+  have hzD : rhoBall μ z 1 ⊆ rhoBall μ z₀ 3 := by
+    intro w hw
+    simp only [rhoBall, mem_ball, one_mul] at hw hz ⊢
+    have h1 := massRadius_le_add_dist μ z z₀
+    have h2 := dist_triangle w z z₀
+    linarith
+  have h2 : ∫⁻ w in rhoBall μ z 1, ENNReal.ofReal (‖g w‖ * Real.exp (-φ w)) ^ (2 : ℝ)
+      ∂sigmaMeasure μ ≤ ENNReal.ofReal Y := by
+    rw [hY, ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _)]
+    refine (lintegral_mono_set hzD).trans_eq (lintegral_congr fun w ↦ ?_)
+    rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
+  have h3 : ENNReal.ofReal (t ^ 2) ≤ ENNReal.ofReal (C₁ * Y) := by
+    rw [ENNReal.ofReal_mul hC₁.le]
+    refine le_trans ?_ (hmv.trans (mul_le_mul_right h2 _))
+    rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ ht htz.le 2)
+  have hY0 : 0 ≤ Y := integral_nonneg fun _ ↦ sq_nonneg _
+  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
+  rwa [div_le_iff₀' hC₁]
+
+/-- A continuous function is integrable on a disc `D^r(z₀)` for a measure that is finite on
+it. -/
+private theorem integrable_restrict_rhoBall {μ ν : Measure ℂ} {z₀ : ℂ} {r : ℝ}
+    [IsFiniteMeasure (ν.restrict (rhoBall μ z₀ r))] {g : ℂ → ℝ} (hg : Continuous g) :
+    Integrable g (ν.restrict (rhoBall μ z₀ r)) := by
+  obtain ⟨B, hB⟩ := (isCompact_closedBall z₀ (r * massRadius μ z₀)).exists_bound_of_continuousOn
+    hg.continuousOn
+  refine Integrable.of_bound hg.aestronglyMeasurable B ?_
+  filter_upwards [ae_restrict_mem (μ := ν)
+    (show MeasurableSet (rhoBall μ z₀ r) from measurableSet_ball)] with w hw
+  exact hB w (ball_subset_closedBall hw)
+
+/-- Averaging and Fubini: if `X ω` is at most the mean of `G ω ·` for a finite measure and each
+`E G(·, w)` is at most `b`, then `E X ≤ b`. -/
+private theorem lintegral_le_of_le_laverage {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+    {P : Measure Ω} [SFinite P] {ν : Measure α} [IsFiniteMeasure ν] [NeZero ν] {X : Ω → ℝ≥0∞}
+    {G : Ω → α → ℝ≥0∞} {b : ℝ≥0∞} (hG : Measurable (Function.uncurry G))
+    (hX : ∀ᵐ ω ∂P, X ω ≤ (ν univ)⁻¹ * ∫⁻ w, G ω w ∂ν) (hb : ∀ w, ∫⁻ ω, G ω w ∂P ≤ b) :
+    ∫⁻ ω, X ω ∂P ≤ b := by
+  refine (lintegral_mono_ae hX).trans ?_
+  have hGi : Measurable fun ω ↦ ∫⁻ w, G ω w ∂ν := Measurable.lintegral_prod_right' hG
+  rw [lintegral_const_mul _ hGi, lintegral_lintegral_swap hG.aemeasurable]
+  calc (ν univ)⁻¹ * ∫⁻ w, ∫⁻ ω, G ω w ∂P ∂ν ≤ (ν univ)⁻¹ * ∫⁻ _, b ∂ν := by
+        gcongr
+        exact hb _
+    _ = b := by
+        rw [lintegral_const, mul_comm b, ← mul_assoc,
+          ENNReal.inv_mul_cancel (by simpa using NeZero.ne ν) (measure_ne_top _ _), one_mul]
+
+/-- The maximum of `|f| e^{-φ}` on a disc `D^1(z₀)` has a Gaussian tail, uniformly for the systems
+with given kernel constants.  Restated as `measure_exists_large_le`. -/
 theorem maximum_tail (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' : ℝ, 0 < c' ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
     ∀ u : ℕ → ℂ → ℂ, HasKernelEstimates φ μ u C c ε →
@@ -92,37 +226,19 @@ theorem maximum_tail (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' : ℝ, 0 < c' ∧
   have hK : ∀ z, 0 < (covKernel u z z).re := fun z ↦
     lt_of_lt_of_le (by have := hu.one_le; positivity) (hu.le_diag z)
   obtain ⟨F, hF, hFae⟩ := exists_measurable_gaf hsys ha
-  set D := rhoBall μ z₀ 3 with hD
-  set ν := (sigmaMeasure μ).restrict D with hν
+  set D := rhoBall μ z₀ 3
+  set ν := (sigmaMeasure μ).restrict D
   obtain ⟨hσ1, hσ2⟩ := hσ μ hμ z₀ 3 (by norm_num) le_rfl
-  have htop : ν univ ≠ ∞ := by
-    rw [hν, Measure.restrict_apply_univ]
-    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hσ2
-  have : IsFiniteMeasure ν := ⟨htop.lt_top⟩
-  have h0 : ν ≠ 0 := by
-    intro h
-    have h1 : ν univ = 0 := by rw [h]; rfl
-    rw [hν, Measure.restrict_apply_univ] at h1
-    rw [← hD] at hσ1
-    rw [h1, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hσ1
-    exact absurd hσ1 (not_le.2 (by positivity))
-  have : NeZero ν := ⟨h0⟩
+  obtain ⟨_, _, hmA⟩ : IsFiniteMeasure ν ∧ NeZero ν ∧ ν.real univ ≤ 9 * A :=
+    sigma_restrict_rhoBall (by linarith) hσ1 hσ2
   set m := ν.real univ with hm
-  have hm0 : 0 < m := by
-    rw [hm, measureReal_def]
-    exact ENNReal.toReal_pos (by simpa using h0) htop
-  have hmA : m ≤ 9 * A := by
-    rw [hm, measureReal_def, hν, Measure.restrict_apply_univ]
-    refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hσ2.trans_eq ?_)
-    congr 1
-    ring
-  set h : Ω → ℂ → ℝ := fun ω w ↦ (‖F ω w‖ * Real.exp (-φ w)) ^ 2 with hh
+  set h : Ω → ℂ → ℝ := fun ω w ↦ (‖F ω w‖ * Real.exp (-φ w)) ^ 2
   have hhm : Measurable (Function.uncurry h) := by
     have h1 : Measurable fun p : Ω × ℂ ↦ ‖F p.1 p.2‖ := hF.norm
     have h2 : Measurable fun p : Ω × ℂ ↦ Real.exp (-φ p.2) :=
       (Real.continuous_exp.comp hφc.neg).measurable.comp measurable_snd
     exact (h1.mul h2).pow_const 2
-  set Y : Ω → ℝ := fun ω ↦ ∫ w, h ω w ∂ν with hY
+  set Y : Ω → ℝ := fun ω ↦ ∫ w, h ω w ∂ν
   have hYm : Measurable Y := (hhm.stronglyMeasurable.integral_prod_right').measurable
   set G : Ω → ℂ → ℝ≥0∞ := fun ω w ↦ ENNReal.ofReal (Real.exp (lam * m * h ω w))
   have hGm : Measurable (Function.uncurry G) :=
@@ -135,75 +251,30 @@ theorem maximum_tail (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' : ℝ, 0 < c' ∧
     exact h2
   have hcont : ∀ ω, Differentiable ℂ (F ω) → Continuous (h ω) := fun ω hω ↦
     (hω.continuous.norm.mul (Real.continuous_exp.comp hφc.neg)).pow 2
-  have hbdd : ∀ g : ℂ → ℝ, Continuous g → Integrable g ν := by
-    intro g hg
-    obtain ⟨B, hB⟩ := (isCompact_closedBall z₀ (3 * massRadius μ z₀)).exists_bound_of_continuousOn
-      hg.continuousOn
-    refine Integrable.of_bound hg.aestronglyMeasurable B ?_
-    filter_upwards [ae_restrict_mem (μ := sigmaMeasure μ)
-      (show MeasurableSet D from measurableSet_ball)] with w hw
-    exact hB w (ball_subset_closedBall hw)
+  have hbdd : ∀ g : ℂ → ℝ, Continuous g → Integrable g ν := fun _ ↦
+    integrable_restrict_rhoBall
   -- Jensen
   have hjensen : ∀ᵐ ω ∂P, ENNReal.ofReal (Real.exp (lam * Y ω)) ≤
       (ν univ)⁻¹ * ∫⁻ w, G ω w ∂ν := by
     filter_upwards [hgood] with ω hω
     have hc := hcont ω hω.1
-    have i1 : Integrable (fun w ↦ lam * m * h ω w) ν := hbdd _ (continuous_const.mul hc)
-    have i2 : Integrable (Real.exp ∘ fun w ↦ lam * m * h ω w) ν :=
-      hbdd _ (Real.continuous_exp.comp (continuous_const.mul hc))
-    have hj := convexOn_exp.map_average_le (μ := ν) (f := fun w ↦ lam * m * h ω w)
-      Real.continuous_exp.continuousOn isClosed_univ (ae_of_all _ fun _ ↦ mem_univ _) i1 i2
-    rw [average_eq, average_eq, ← hm, smul_eq_mul, smul_eq_mul, integral_const_mul] at hj
-    have e : m⁻¹ * (lam * m * ∫ w, h ω w ∂ν) = lam * Y ω := by
-      simp only [hY]
+    have e : ∀ w, m * (lam * h ω w) = lam * m * h ω w := fun w ↦ by ring
+    have i2 : Integrable (fun w ↦ Real.exp (m * (lam * h ω w))) ν :=
+      hbdd _ (Real.continuous_exp.comp (continuous_const.mul (continuous_const.mul hc)))
+    have hj := ofReal_exp_integral_le (f := fun w ↦ lam * h ω w)
+      (hbdd _ (continuous_const.mul hc)) i2
+    rw [integral_const_mul] at hj
+    simpa only [← hm, e] using hj
+  have hlamC : lam * m * C ≤ 1 / 2 := by
+    have h3 : lam * (9 * A) * C = 1 / 2 := by
+      rw [hlam]
       field_simp
-    rw [e] at hj
-    have hn : ∫⁻ w, G ω w ∂ν = ENNReal.ofReal (∫ w, Real.exp (lam * m * h ω w) ∂ν) :=
-      (ofReal_integral_eq_lintegral_ofReal i2 (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).symm
-    have hmν : ν univ = ENNReal.ofReal m := (ofReal_measureReal htop).symm
-    rw [hn, hmν, ← ENNReal.ofReal_inv_of_pos hm0, ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal hj
-  have hptw : ∀ w, ∫⁻ ω, G ω w ∂P ≤ 2 := by
-    intro w
-    refine le_trans (lintegral_mono_ae ?_) (lintegral_exp_normGaf_le hsys ha (hK w))
-    filter_upwards [hgood] with ω hω
-    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-    have hKw := hK w
-    have e : h ω w = ‖normGaf u a ω w‖ ^ 2 *
-        ((covKernel u w w).re * Real.exp (-(2 * φ w))) := by
-      simp only [hh, normGaf, norm_div, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg (Real.sqrt_nonneg _), hω.2 w]
-      rw [div_pow, Real.sq_sqrt hKw.le, mul_pow, ← Real.exp_natCast_mul]
-      field_simp
-      push_cast
-      ring_nf
-    have h1 : (covKernel u w w).re * Real.exp (-(2 * φ w)) ≤ C := by
-      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-      exact hu.diag_le w
-    have h2 : lam * m * C ≤ 1 / 2 := by
-      have h3 : lam * (9 * A) * C = 1 / 2 := by
-        rw [hlam]
-        field_simp
-      calc lam * m * C ≤ lam * (9 * A) * C := by gcongr
-        _ = 1 / 2 := h3
-    have : 0 ≤ (covKernel u w w).re * Real.exp (-(2 * φ w)) := by positivity
-    calc lam * m * h ω w
-        = ‖normGaf u a ω w‖ ^ 2 *
-          (lam * m * ((covKernel u w w).re * Real.exp (-(2 * φ w)))) := by rw [e]; ring
-      _ ≤ ‖normGaf u a ω w‖ ^ 2 * (1 / 2) := by
-          gcongr
-          exact le_trans (by gcongr) h2
-      _ = ‖normGaf u a ω w‖ ^ 2 / 2 := by ring
-  have hE : ∫⁻ ω, ENNReal.ofReal (Real.exp (lam * Y ω)) ∂P ≤ 2 := by
-    refine (lintegral_mono_ae hjensen).trans ?_
-    have hGi : Measurable fun ω ↦ ∫⁻ w, G ω w ∂ν := Measurable.lintegral_prod_right' hGm
-    rw [lintegral_const_mul _ hGi, lintegral_lintegral_swap hGm.aemeasurable]
-    calc (ν univ)⁻¹ * ∫⁻ w, ∫⁻ ω, G ω w ∂P ∂ν ≤ (ν univ)⁻¹ * ∫⁻ _, 2 ∂ν := by
-          gcongr
-          exact hptw _
-      _ = 2 := by
-          rw [lintegral_const, mul_comm (2 : ℝ≥0∞), ← mul_assoc,
-            ENNReal.inv_mul_cancel (by simpa using h0) htop, one_mul]
+    exact h3 ▸ by gcongr
+  have hptw : ∀ w, ∫⁻ ω, G ω w ∂P ≤ 2 := fun w ↦
+    lintegral_exp_norm_sq_gaf_le hsys ha (hK w) (hu.diag_le w) (by positivity) hlamC
+      (hgood.mono fun ω hω ↦ hω.2 w)
+  have hE : ∫⁻ ω, ENNReal.ofReal (Real.exp (lam * Y ω)) ∂P ≤ 2 :=
+    lintegral_le_of_le_laverage hGm hjensen hptw
   -- the inclusion of events
   have hsub : ∀ᵐ ω ∂P, (∃ z ∈ rhoBall μ z₀ 1, t < ‖gaf u a ω z‖ * Real.exp (-φ z)) →
       ENNReal.ofReal (Real.exp (lam * (t ^ 2 / C₁))) ≤
@@ -211,30 +282,9 @@ theorem maximum_tail (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' : ℝ, 0 < c' ∧
     filter_upwards [hgood] with ω hω
     rintro ⟨z, hz, htz⟩
     rw [hω.2 z] at htz
-    have hzD : rhoBall μ z 1 ⊆ D := by
-      intro w hw
-      simp only [rhoBall, hD, mem_ball, one_mul] at hw hz ⊢
-      have h1 := massRadius_le_add_dist μ z z₀
-      have h2 := dist_triangle w z z₀
-      linarith
-    have h1 := h19 φ μ hφ hd (F ω) z hω.1.differentiableOn
-    have hc := hcont ω hω.1
-    have h2 : ∫⁻ w in rhoBall μ z 1, ENNReal.ofReal (‖F ω w‖ * Real.exp (-φ w)) ^ (2 : ℝ)
-        ∂sigmaMeasure μ ≤ ENNReal.ofReal (Y ω) := by
-      rw [show ENNReal.ofReal (Y ω) = ∫⁻ w, ENNReal.ofReal (h ω w) ∂ν from
-        ofReal_integral_eq_lintegral_ofReal (hbdd _ hc) (ae_of_all _ fun _ ↦ sq_nonneg _)]
-      refine (lintegral_mono_set hzD).trans_eq (lintegral_congr fun w ↦ ?_)
-      rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
-    have h3 : ENNReal.ofReal (t ^ 2) ≤ ENNReal.ofReal (C₁ * Y ω) := by
-      rw [ENNReal.ofReal_mul hC₁.le]
-      refine le_trans ?_ (h1.trans (mul_le_mul_right h2 _))
-      rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ ht.le htz.le 2)
-    have hY0 : 0 ≤ Y ω := integral_nonneg fun _ ↦ sq_nonneg _
-    rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
-    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-    gcongr
-    rwa [div_le_iff₀' hC₁]
+    have hY : t ^ 2 / C₁ ≤ Y ω := sq_div_le_integral_sigma hC₁
+      (h19 φ μ hφ hd (F ω) z hω.1.differentiableOn) hz (hbdd _ (hcont ω hω.1)) ht.le htz
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hY hlam0.le))
   set κ := ENNReal.ofReal (Real.exp (lam * (t ^ 2 / C₁))) with hκ
   have hmarkov := mul_meas_ge_le_lintegral₀ (μ := P)
     (f := fun ω ↦ ENNReal.ofReal (Real.exp (lam * Y ω)))

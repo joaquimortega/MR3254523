@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RandomZeros.GAF.Zeros
 public import RandomZeros.VarianceLower
 
 /-!
@@ -71,18 +70,6 @@ theorem setIntegral_Ioo_two_pi_mul {s : ℝ} (hs : 0 ≤ s) (c : ℝ) :
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hs,
     intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul, integral_id]
   ring
-
-/-- The area of a disc. -/
-theorem volume_real_ball_complex {ζ : ℂ} {s : ℝ} (hs : 0 ≤ s) :
-    volume.real (ball ζ s) = Real.pi * s ^ 2 := by
-  rw [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-    ENNReal.toReal_ofReal hs, ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
-
-/-- A continuous function is integrable on a disc. -/
-theorem integrableOn_ball_of_continuous {F : ℂ → ℝ} (hF : Continuous F) (ζ : ℂ)
-    (s : ℝ) : IntegrableOn F (ball ζ s) :=
-  (hF.continuousOn.integrableOn_compact (isCompact_closedBall ζ s)).mono_set
-    ball_subset_closedBall
 
 /-- `log |g|` is integrable on a disc, for `g ≠ 0` entire. -/
 theorem integrableOn_log_ball {g : ℂ → ℂ} (hg : Differentiable ℂ g) (hg0 : g ≠ 0)
