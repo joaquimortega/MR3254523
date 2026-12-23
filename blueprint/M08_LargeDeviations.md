@@ -29,3 +29,12 @@ File `RandomZeros/LargeDeviations.lean`. Theorem 1.5 (b), Corollary 1.6 (b), The
 * `theorem1_5b`: divide by `(2π)⁻¹∫ψdμ`. `corollary1_6b`: `μ(U) > 0`. `theorem1_8`: `U ⊃ D(z₁,r)`; choose `r` with `μ(∂D(z₁,r)) = 0` (Mathlib `exists_null_frontier_thickening` with `s = {z₁}`, `thickening_singleton`; see `scratch/rv4_main.lean`); no zeros in `U` implies `n(D(z₁,r)) = 0`, a deviation of size `(2π)⁻¹μ(D) > δ`.
 * `corollary1_6a`: as in the paper, with `ψ₁`, `ψ₂` of `exists_smooth_approx` and Theorem 1.2 (a); integrability of `n(U)` from `aemeasurable_zeroMeasure` and `0 ≤ n(U) ≤ ∫ψ₂dn`.
 * `theorem1_2b`: `∑_L Var(n(ψ,L)) < ∞`: `L^{-2}∫(Δψ)²ρ_L² ≤ CL^{-2}` (`ρ_L ≤ ρ`), and the means converge by (a); `∑E(n(ψ,L)-En(ψ,L))² < ∞` implies `n(ψ,L)-En(ψ,L) → 0` a.s. (monotone convergence).
+
+## Implementation notes
+The written proofs were followed; no statement was changed. All 12 declarations are proved.
+* Files: `LargeDeviations/Basic` (polar coordinates, grid covering, sums of tails, small discs), `LargeDeviations/Maximum` (`maximum_tail`, the proof of `measure_exists_large_le`),
+  `LargeDeviations/Points` (`almost_independent_points`), and `LargeDeviations`.
+* `log_norm_le_average`: `∫_D F = ∫₀ˢ 2πr (circle average of F) dr`; the integrability of the circle average comes from Fubini in polar coordinates. The same formula gives the mean value property of `Re H` in `average_weight_le`.
+* `average_weight_le`: the bound of `p(w) - p(ζ)` also uses that a doubling measure has no atoms (`η ≠ w`, `η ≠ ζ` a.e.).
+* Coverings are square grids, with at most `(8R/r + 5)²` discs. The maximal separated set is one of maximal cardinality.
+* `ρ_L ≤ r/2` (`exists_almost_independent_points`) and the lower bound of `ρ` used for `μ(D(z,3s)) → 0` come from `massRadius_scaled_bounds` (the second with `L = 1`).
