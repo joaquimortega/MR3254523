@@ -36,11 +36,6 @@ namespace RandomZeros
 
 universe v
 
-/-- If `HasKernelEstimates` holds, then `K(z, z) > 0`. -/
-private theorem re_covKernel_self_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {C c ε : ℝ} {u : ℕ → ℂ → ℂ}
-    (hu : HasKernelEstimates φ μ u C c ε) (z : ℂ) : 0 < (covKernel u z z).re :=
-  (mul_pos (inv_pos.2 (one_pos.trans_le hu.one_le)) (Real.exp_pos _)).trans_le (hu.le_diag z)
-
 /-- The modulus of the correlation is continuous in both variables. -/
 private theorem continuous_norm_corr {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u)
     (hK : ∀ z, 0 < (covKernel u z z).re) : Continuous fun q : ℂ × ℂ ↦ ‖corr u q.1 q.2‖ := by
@@ -315,7 +310,7 @@ theorem abs_integral_integral_zeroMeasure_sub_le {φ : ℂ → ℝ} {μ : Measur
       Real.log C * ∫ z, |Δ ψ z| := by
   have hg := hu.isGAFSystem hφ
   have hC : 0 < C := one_pos.trans_le hu.one_le
-  have hK := re_covKernel_self_pos hu
+  have hK := hu.covKernel_self_pos
   obtain ⟨hc, hcs, -⟩ := laplacian_facts hψ hψc
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hlK : Continuous fun z ↦ Real.log (covKernel u z z).re :=
@@ -375,7 +370,7 @@ theorem integral_norm_corr_le (Cd : ℝ≥0) (C c ε : ℝ) : ∃ C' : ℝ, 0 < 
   have hg := hu.isGAFSystem hφ
   have hC : 0 < C := one_pos.trans_le hu.one_le
   have hcont : Continuous fun w ↦ ‖corr u z w‖ :=
-    (continuous_norm_corr hg (re_covKernel_self_pos hu)).comp
+    (continuous_norm_corr hg (hu.covKernel_self_pos)).comp
       (continuous_const.prodMk continuous_id)
   have hρm : Measurable (massRadius μ) := (continuous_massRadius μ).measurable
   set g : ℂ → ℝ≥0∞ := fun w ↦
@@ -432,7 +427,7 @@ theorem variance_integral_zeroMeasure_le (Cd : ℝ≥0) (C c ε : ℝ) : ∃ C' 
   obtain ⟨C₁, hC₁, H⟩ := integral_norm_corr_le Cd C c ε
   refine ⟨C₁, hC₁, fun φ μ hφ hμ u hu Ω _ P a ha ψ hψ hψc ↦ ?_⟩
   have hg := hu.isGAFSystem hφ
-  have hK := re_covKernel_self_pos hu
+  have hK := hu.covKernel_self_pos
   obtain ⟨hc, hcs, -⟩ := laplacian_facts hψ hψc
   rw [variance_integral_zeroMeasure hg hK ha hψ hψc]
   set b : ℂ → ℝ := Δ ψ

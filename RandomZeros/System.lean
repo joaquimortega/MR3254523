@@ -135,6 +135,11 @@ theorem HasKernelEstimates.isGAFSystem {φ : ℂ → ℝ} {μ : Measure ℂ} {u 
     _ ≤ C * Real.exp (2 * φ z) := hu.diag_le z
     _ ≤ C * Real.exp (2 * M) := by gcongr
 
+/-- The kernel estimates imply that the covariance kernel is positive on the diagonal. -/
+theorem HasKernelEstimates.covKernel_self_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {u : ℕ → ℂ → ℂ}
+    {C c ε : ℝ} (hu : HasKernelEstimates φ μ u C c ε) (z : ℂ) : 0 < (covKernel u z z).re :=
+  lt_of_lt_of_le (by have := hu.one_le; positivity) (hu.le_diag z)
+
 /-- The covariance kernel is Hermitian. -/
 theorem conj_covKernel (z w : ℂ) : conj (covKernel u z w) = covKernel u w z := by
   rw [covKernel, covKernel, Complex.conj_tsum]

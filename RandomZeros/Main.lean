@@ -237,8 +237,7 @@ theorem ae_gaf_entire {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWei
   obtain ⟨C, c, ε, h⟩ := IsFockSystem.hasKernelEstimates Cd Cs
   have hE := h _ _ hφ hμ u hu
   have hG := hE.isGAFSystem hφ
-  have hpos : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hE.one_le; positivity) (hE.le_diag z)
+  have hpos := hE.covKernel_self_pos
   filter_upwards [ae_tendstoLocallyUniformly_gaf hG ha, ae_differentiable_gaf hG ha,
     ae_gaf_ne_zero hG ha (hpos 0), ae_deriv_ne_zero hG hpos ha] with ω h1 h2 h3 h4
   exact ⟨h1, h2, fun h ↦ h3 (by rw [h]; rfl), h4⟩
@@ -271,8 +270,7 @@ theorem theorem1_2a (Cd : ℝ≥0) (Cs : ℝ) : ∃ C : ℝ, 0 < C ∧
   refine ⟨|Real.log C| + 1, by positivity, fun φ μ hφ hμ L hL u hu Ω _ P a ha ψ hψ hψc ↦ ?_⟩
   have hφL := hφ.scaled hL
   have hE := h _ _ hφL (hμ.scaled L) u hu
-  have hpos : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hE.one_le; positivity) (hE.le_diag z)
+  have hpos := hE.covKernel_self_pos
   have := ha.isProbabilityMeasure
   have h1 := integral_integral_zeroMeasure (hE.isGAFSystem hφL) hpos ha hψ hψc
   have h2 := abs_integral_integral_zeroMeasure_sub_le hφL hE ha hψ hψc
@@ -303,8 +301,7 @@ theorem theorem1_3_upper (Cd : ℝ≥0) (Cs : ℝ) : ∃ C : ℝ, 0 < C ∧
   refine ⟨C', hC', fun φ μ hφ hμ L hL u hu Ω _ P a ha ψ hψ hψc ↦ ?_⟩
   have hφL := hφ.scaled hL
   have hE := h _ _ hφL (hμ.scaled L) u hu
-  have hpos : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hE.one_le; positivity) (hE.le_diag z)
+  have hpos := hE.covKernel_self_pos
   refine ⟨(integral_integral_zeroMeasure (hE.isGAFSystem hφL) hpos ha hψ hψc).1.const_mul _, ?_⟩
   rw [variance_linStat, div_mul_eq_mul_div, div_eq_inv_mul]
   gcongr
@@ -391,8 +388,7 @@ theorem theorem1_3_lower (Cd : ℝ≥0) (Cs : ℝ) : ∃ c : ℝ, 0 < c ∧
   have hL0 : 0 < L := hL₀.trans_le hL
   have hφL := hφ.scaled hL0
   have hE := h _ _ hφL (hμ.scaled L) u hu
-  have hpos : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hE.one_le; positivity) (hE.le_diag z)
+  have hpos := hE.covKernel_self_pos
   rw [variance_linStat, variance_integral_zeroMeasure (hE.isGAFSystem hφL) hpos ha hψ hψc]
   have := h'' L hL u hE
   calc _ = (L ^ 2)⁻¹ * ((16 * Real.pi ^ 2)⁻¹ *
@@ -478,8 +474,7 @@ theorem corollary1_6a {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWei
   have hφL := hφ.scaled hL0
   have hE := h _ _ hφL (hμ.scaled L) u hu
   have hG := hE.isGAFSystem hφL
-  have hpos : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hE.one_le; positivity) (hE.le_diag z)
+  have hpos := hE.covKernel_self_pos
   have h1 := h₁ φ μ hφ hμ L hL0 u hu Ω P a ha ψ₁ s₁ k₁
   have h2 := h₁ φ μ hφ hμ L hL0 u hu Ω P a ha ψ₂ s₂ k₂
   have hb : ∀ᵐ ω ∂P, linStat (gaf u a ω) L ψ₁ ≤ L⁻¹ * (zeroMeasure (gaf u a ω)).real U ∧
