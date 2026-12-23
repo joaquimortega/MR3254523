@@ -11,7 +11,7 @@ All the main theorems are right, some of them after adding a hypothesis that is 
 4. **Definition 2.14 (p. 754):** `R` should be allowed to depend on `z₀`. The Appendix uses `R ≥ C|z₀|`, and Theorem 1.9 (b) needs only one centre. With the weaker condition Theorem 1.9 (b) is stronger, and the statement of the Appendix is what its proof gives (only `c_n² ≃ Γ` is used there). A numerical test for `α = 4` suggests that the uniform statement is true; we do not prove it.
 5. **Lemma 2.5 (p. 749):** the exponent in the upper bound for `|z-w| > rρ(z)` must be `1/δ`, not `2-δ` (known from Marzo–Ortega-Cerdà).
 6. **Estimate (2.5) (p. 750)**, a Lipschitz bound for `|f|e^{-φ}`, needs a regular weight: for a general doubling weight `φ` is only Hölder continuous. The estimate with a small power of `|z-w|/ρ(z)` is true.
-7. **The equivalence of norms on p. 741.** `∫_{D(w,ρ(w))}|f|²e^{-2φ}dμ ≃ ∫_{D(w,ρ(w))}|f|²e^{-2φ}dm/ρ²` cannot hold with the same disc on both sides (`f = (z-w)ⁿ`, and `μ` with little or much mass near the boundary). It is only used as motivation for the definition of the norm.
+7. **The equivalence of norms on p. 741.** `∫_{D(w,ρ(w))}|f|²e^{-2φ}dμ ≃ ∫_{D(w,ρ(w))}|f|²e^{-2φ}dm/ρ²` cannot hold with the same disc on both sides (`f = (z-w)ⁿ`, and `μ` with little or much mass near the boundary). It is only used as motivation for the definition of the norm. The global inequality `∫|f|²e^{-2φ}dμ ≲ ∫|f|²e^{-2φ}dm/ρ²` is true (Lemma 2.8 and Fubini), and there is equivalence if `Δφ ≃ ρ⁻²`; we did not decide whether the two spaces coincide for every doubling measure, so the corrected text defines `F²_φ` by the second norm, the one used in all the proofs.
 
 8. **Sampling constants (Proposition 2.13, Theorems 1.2–1.9 for frames).** The constants must be uniform in `L`; this is said in Proposition 2.13 but not in the theorems. If one point is repeated `e^{L²}` times, the bound `O(1/L)` of Theorem 1.2 fails.
 9. **Theorem 1.3, lower bound:** only for `L ≥ L₀(φ,ψ)`. For fixed `ψ` and `L → 0`, `L²Var → 0` (because `∫Δψ = 0`) and `∫(Δψ)²ρ_L² → ∞`.
@@ -26,8 +26,9 @@ All the main theorems are right, some of them after adding a hypothesis that is 
 6. **Proof of Corollary 1.6 (a) (p. 765)**, second estimate: `ψ₁`, not `ψ₂`.
 
 ## C. Misprints
-(2.3): `ρ^k(ζ)` must be `ρ^k(z)`. Propositions 2.9 (d) and 2.13 (d): a small constant `c`, not the same `C`. (4.1): the denominator is integrated in `w`. p. 757: the factor `1/L` appears twice in the proof of Theorem 1.2 (b). Lemmas 5.1 and 5.3: `∫_U` is `∫_D` in the proofs.
-Proof of Theorem 1.8: `ζ₀` must be `z₀`. p. 775: the integration variable is `ζ`, and `|K_L|` must be squared. Appendix: `‖zⁿ‖² ≃ L^{-2n/α}Γ(2n/α+1)`, without the exponent `½`; the coefficients of `|K_L|²` are `1/(c²_{αm}c²_{αn})`; `D^L(0)` is `D_L(0)`.
+(2.3): `ρ^k(ζ)` must be `ρ^k(z)`. Propositions 2.9 (d) and 2.13 (d): a small constant `c`, not the same `C`. (4.1): the denominator is integrated in `w`. The factor `1/L` appears twice in the proofs of Theorem 1.2 (b) and Corollary 1.6 (b), since `n(ψ,L)` already contains it. Proof of Lemma 5.1: `∫_U` is `∫_D`.
+Proof of Lemma 5.2: for the number of points one covers `D^{r/2}` by discs with `R₁` *large*, and the discs with `R₂` *small* are disjoint and contained in `D^{2r}` (the print has small and large, and `D^{2r}`, `D^r`, interchanged); in the estimate of `P[A]` the exponent `2+2/γ` must be `2+2γ`. Proof of Lemma 5.3: `log((3/2)rρ(z₀)/|ζ-z|)`.
+Proof of Theorem 1.8: `ζ₀` must be `z₀`. p. 775: the integration variable is `ζ`, and `|K_L|` must be squared. Appendix: `‖zⁿ‖² ≃ L^{-2n/α}Γ(2n/α+1)`, without the exponent `½`; the coefficients of `|K_L|²` are `1/(c²_{αm}c²_{αn})`; `D^L(0)` is `D_L(0)`; the first integral has `u^{(2n+2)/α-1}`, not `u^{1+(2n+2)/α}`.
 
 ## D. Clarifications
 1. The proof of Proposition 2.9 is said to be a minor modification of that of Marzo–Ortega-Cerdà, whose norm is `∫|f|²e^{-2φ}dm`. The space `F²_φ` of this paper is theirs for the weight `φ + log ρ`, which is not subharmonic in general but is at bounded distance of a smooth weight with Laplacian `≃ ρ⁻²`. This is enough for their proof.
