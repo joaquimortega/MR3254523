@@ -30,6 +30,15 @@ variable {φ : ℂ → ℝ} {μ : Measure ℂ} {K : ℂ → ℂ → ℂ} {f g : 
 @[expose] noncomputable def fockWeight (φ : ℂ → ℝ) (μ : Measure ℂ) (z : ℂ) : ℝ :=
   φ z + Real.log (massRadius μ z)
 
+/-- The weight `L φ`, with the measure `L μ`. -/
+theorem _root_.MMO.IsDoublingWeight.scaled (hφ : IsDoublingWeight φ μ) {L : ℝ} (hL : 0 < L) :
+    IsDoublingWeight (fun z ↦ L * φ z) (scaled L μ) :=
+  hφ.const_mul hL
+
+theorem _root_.MMO.IsDoublingWith.scaled {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (L : ℝ) :
+    IsDoublingWith (scaled L μ) Cd :=
+  isDoublingWith_smul h _
+
 theorem exists_isDoublingMeasure (hφ : IsDoublingWeight φ μ) :
     ∃ Cd : ℝ≥0, IsDoublingMeasure μ Cd := by
   sorry

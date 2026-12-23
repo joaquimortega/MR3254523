@@ -12,8 +12,8 @@ public import RandomZeros.LogCovariance
 
 A corrected form of Theorem 4.1 of the paper (M. Sodin and B. Tsirelson, *Random complex zeroes I*,
 Theorem 2.2): the denominator of (4.1) must be `sup ∫ |Ξ| dν`; with `sup ∫ |Ξ|² dν`, as printed, the
-theorem is false.  The proof is a direct one, by a differential equation for the characteristic
-function.
+theorem fails for the normalized functions `f / K^{1/2}` to which it is applied.  The proof is a
+direct one, by a differential equation for the characteristic function.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -63,6 +63,31 @@ theorem abs_covariance_le_sqrt : ∃ C : ℝ, 0 < C ∧
 section Limit
 
 variable {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsFiniteMeasure ν] {Θ : T → ℝ}
+
+/-- The covariance function of a jointly measurable Gaussian family is measurable. -/
+theorem measurable_covariance_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {F : Ω → T → ℂ} {Ξ : T → T → ℂ} (hF : Measurable (Function.uncurry F))
+    (hΞ : ∀ t, Ξ t t = 1) (hlaw : ∀ (n : ℕ) (t : Fin n → T), HasLaw (fun ω j ↦ F ω (t j))
+      (properComplexGaussianMeasure 0 (Matrix.of fun j k ↦ Ξ (t j) (t k))) P) :
+    Measurable (Function.uncurry Ξ) := by
+  sorry
+
+/-- The even powers of the modulus of a positive semidefinite kernel give nonnegative quadratic
+forms. -/
+theorem integral_mul_norm_pow_nonneg {Ξ : T → T → ℂ} (hm : Measurable (Function.uncurry Ξ))
+    (hp : ∀ (n : ℕ) (t : Fin n → T), (Matrix.of fun j k ↦ Ξ (t j) (t k)).PosSemidef)
+    (h1 : ∀ t, Ξ t t = 1) (hΘ : Measurable Θ) {M : ℝ} (hΘM : ∀ t, |Θ t| ≤ M) (n : ℕ) :
+    0 ≤ ∫ t, ∫ s, ‖Ξ t s‖ ^ (2 * n) * Θ t * Θ s ∂ν ∂ν := by
+  sorry
+
+/-- An integral `∫ g(·, s) dν(s)` of functions measurable for a σ-algebra `𝒢` is almost surely
+measurable for `𝒢`, without joint measurability with respect to `𝒢`. -/
+theorem integral_ae_eq_condExp {Ω : Type*} {𝒢 mΩ : MeasurableSpace Ω} (h𝒢 : 𝒢 ≤ mΩ)
+    {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → T → ℝ}
+    (hg : Measurable (Function.uncurry g)) (hgi : Integrable (Function.uncurry g) (P.prod ν))
+    (hg𝒢 : ∀ s, Measurable[𝒢] fun ω ↦ g ω s) :
+    (fun ω ↦ ∫ s, g ω s ∂ν) =ᵐ[P] P[fun ω ↦ ∫ s, g ω s ∂ν | 𝒢] := by
+  sorry
 
 /-- The central limit theorem for a smooth function `h` in place of `log |x|`. -/
 theorem abs_deriv_charFun_add_le {h : ℂ → ℝ} (hh : ContDiff ℝ 2 h) {M : ℝ}

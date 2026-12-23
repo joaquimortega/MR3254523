@@ -8,12 +8,12 @@ Files `RandomZeros/{LogCovariance,MeanVariance}.lean`.
 * `covariance_log_norm`. Let `t = |θ|²`.
   1. `t = 1`: `Y = \barθ X` a.s. (variance of `Y-\barθX` is 0), so `Cov = Var log|X| = ζ(2)/4`. `t = 0`: independence. Both also follow from the general formula by continuity: `G(t)` below is continuous on `[0,1]`, but it is simpler to treat `t<1` directly and get `t = 1` from the variance (step 4).
   2. `0 < t < 1`: `(ξ,η) = (ξ, \barθξ + √(1-t)ζ)`, `ζ` standard independent of `ξ` (the law of `(ξ,ζ)` is a product; `map_affine…`). Let `R = |ξ|²`, `S = |ζ|²`, independent `Exp(1)`.
-     For fixed `ξ` and `|ζ|`, the argument of `ζ` is uniform: `(2π)⁻¹∫log|A + Be^{iα}|dα = log max(|A|,|B|)` (Mathlib: `circleAverage_log_norm_sub_const`-type lemmas). Hence `E[log|η| | ξ] = ½E_S log max(tR, (1-t)S)`.
+     For fixed `ξ` and `|ζ|`, the argument of `ζ` is uniform: `(2π)⁻¹∫log|A + Be^{iα}|dα = log max(|A|,|B|)` (Mathlib: `circleAverage_log_norm_sub_const_eq_posLog`, for the unit circle; scale). Hence `E[log|η| | ξ] = ½E_S log max(tR, (1-t)S)`.
   3. `Cov(log|ξ|,log|η|) = ¼Cov(log R, log max(tR,(1-t)S)) = ¼Cov(log R, log max(R, cS))`, `c = (1-t)/t`. For `r > 0`: `E_S log max(r,cS) = log r + ∫_0^∞ P(cS > re^x)dx = log r + ∫_0^∞ e^{-(r/c)e^x}dx`.
      `E[log R e^{-sR}] - E log R·E e^{-sR} = (-γ-log(1+s))/(1+s) + γ/(1+s) = -log(1+s)/(1+s)` (scaling `R → R/(1+s)`).
      So `4Cov = Var(log R) - ∫_0^∞ log(1+e^x/c)/(1+e^x/c)dx`; with `v = 1/(1+e^x/c)`, `dx = -dv/(v(1-v))`, `v` from `1/(1+1/c) = c/(1+c) = 1-t` to `0`: the integral is `∫_0^{1-t} (-log v)/(1-v) dv`.
   4. `Var(log R) = Γ''(1)-Γ'(1)² = π²/6`. Without second derivatives of `Γ`: both sides of `4Cov(t) = Var(log R) - ∫_0^{1-t}(-log v)/(1-v)dv` tend to a limit as `t → 0+`: `Cov(t) → 0`? This needs continuity of the covariance at `θ = 0`, which follows from step 2 by dominated convergence. Then `Var(log R) = ∫_0^1(-log v)/(1-v)dv`.
-     Then `4Cov = ∫_{1-t}^1(-log v)/(1-v)dv = ∫_0^t -log(1-s)/s ds = ∑tⁿ/n²` (power series of `log(1-s)`, `hasSum_log_one_sub…`, termwise integration of nonnegative terms). At `t = 1` this gives `Var(log R) = π²/6`, i.e. the case `t = 1` of the statement.
+     Then `4Cov = ∫_{1-t}^1(-log v)/(1-v)dv = ∫_0^t -log(1-s)/s ds = ∑tⁿ/n²` (power series of `log(1-s)`, `Real.hasSum_pow_div_log_of_abs_lt_one`, termwise integration of nonnegative terms). At `t = 1` this gives `Var(log R) = π²/6`, i.e. the case `t = 1` of the statement.
   Another way for the whole lemma, if shorter in Lean: expand `log|x|²` in Laguerre polynomials; not recommended.
 
 ## MeanVariance

@@ -11,10 +11,10 @@ Files `RandomZeros/GAF/{Law,Zeros}.lean`. Tau Ceti: `Probability/Distributions/G
   if `τ_m ≤ s²/2`, `P(∃k∈[m,n], ‖S_k-S_m‖ > 2s) ≤ 2P(‖S_n-S_m‖ > s) ≤ 2τ_m/s²`. Let `n → ∞`. Hence `P(sup_{k≥m}‖S_k-S_m‖ > 2s) → 0` as `m → ∞` for every `s`, which gives the Cauchy property a.s.
   (A martingale proof with values in the Hilbert space `L²(D(0,R+1))` is also fine.)
 * `ae_differentiable_gaf`: `TendstoLocallyUniformlyOn.differentiableOn`.
-* `exists_measurable_gaf`: with `a'` measurable, `F ω z = limUnder` of `S_N` where the limit exists and `0` elsewhere: the set where a sequence of jointly measurable functions converges is measurable (`measurableSet_exists_tendsto`, `measurable_limUnder_of_exists_tendsto`); a.s. it is everything.
+* `exists_measurable_gaf`: with `a'` measurable, `F ω z = limUnder` of `S_N` where the limit exists and `0` elsewhere: the set where a sequence of jointly measurable functions converges is measurable; simpler: `StronglyMeasurable.limUnder` gives the measurability of `limUnder` directly, without definition by cases.
 * `hasLaw_gaf`. `S_N(z_i) = ∑_{n<N}uₙ(z_i)aₙ`: law of `(aₙ)_{n<N}` is `Measure.pi`, `map_mulVec_pi_properComplexGaussianScalar` gives `properComplexGaussianMeasure 0 (L Lᴴ)`, `(LLᴴ)ᵢⱼ = ∑_{n<N}uₙ(zᵢ)conj uₙ(zⱼ) → K(zᵢ,zⱼ)`. `continuous_properComplexGaussianMeasure` gives weak convergence of the laws;
   a.s. convergence implies convergence in distribution, and the limit law is unique.
-* `hasLaw_normGaf`: `HasLaw.affine_properComplexGaussianMeasure` with the diagonal matrix. If `K(zᵢ,zᵢ) = 0` both sides are 0 (`x/0 = 0`). `hasLaw_normGaf_apply`: `ι = Unit`, `corr_self`.
+* `hasLaw_normGaf`: `ProbabilityTheory.HasLaw.affine_properComplexGaussianMeasure` with the diagonal matrix. If `K(zᵢ,zᵢ) = 0` both sides are 0 (`x/0 = 0`). `hasLaw_normGaf_apply`: `ι = Unit`, `corr_self`.
 
 ## Zeros, deterministic
 `f` entire, `f ≠ 0`. The zeros are isolated (`AnalyticOnNhd.eqOn_zero_or_eventually_ne_zero…`), the order at each point is finite; in a compact set there are finitely many. `zeroMeasure f S = ∑' z, ord·1_S(z)` for measurable `S` (`Measure.sum_apply`), and for any `S` monotone in `S ⊂ closedBall`.
@@ -30,7 +30,6 @@ Files `RandomZeros/GAF/{Law,Zeros}.lean`. Tau Ceti: `Probability/Distributions/G
 * `ae_deriv_ne_zero`. Replace `a` by a measurable version. For each `n` the zeros with `uₙ(z) ≠ 0`; for every `z` some `uₙ(z) ≠ 0` since `K(z,z) > 0`; so it is enough that for each `n` a.s. there is no `z` with `uₙ(z) ≠ 0`, `f(z) = f'(z) = 0`.
   `f = f₀ + aₙuₙ`, `f₀ = ∑_{m≠n}a_m u_m` is a function of `(a_m)_{m≠n}`, independent of `aₙ`. Let `W = f₀'uₙ - f₀uₙ'` (entire). At such a `z`: `f₀ = -aₙuₙ`, `f₀' = -aₙuₙ'`, so `W(z) = 0` and `aₙ = -f₀(z)/uₙ(z)`.
   Case `W ≢ 0`: its zeros form a countable set, so `aₙ` belongs to a countable set determined by `f₀`: probability 0 by independence and Fubini (the law of `aₙ` has no atoms).
-  Case `W ≡ 0`: `(f₀/uₙ)' = 0` where `uₙ ≠ 0`, so `f₀ = c uₙ` with `c = f₀(z₁)/uₙ(z₁)` for a fixed `z₁` with `uₙ(z₁) ≠ 0`; then `aₙ = -c`, probability 0 again. (So hypothesis `hu2` is not needed: see the note.)
-  Measurability of the event for Fubini: use the null-set statement for a measurable set containing it: `{(x, y) : ∃ z ∈ Z(x), y = -f₀(x,z)/uₙ(z)}`; to avoid choosing the zeros measurably, bound the event by `⋃` over rational discs `Q` and `ε → 0`:
-  alternatively, condition on `f₀`: the law of `(f₀-coefficients, aₙ)` is the product measure `P₀ × γ`; the set `E = {(x,y) : ∃ z, uₙ(z) ≠ 0 ∧ F(x,y,z) = 0 ∧ F'(x,y,z) = 0}` is the projection of a Borel set along `ℂ` (σ-compact): `E = ⋃_k ⋃_{compact exhaustion} {inf_{z∈K_j}(|F|+|F'|) = 0, |uₙ| ≥ 1/k on K_j}`,
-  and the infimum of a function continuous in `z` over a compact set is an infimum over a countable dense subset, so `E` is measurable. Then `(P₀×γ)(E) = ∫γ(E_x)dP₀(x) = 0`.
+  Case `W ≡ 0`: `(f₀/uₙ)' = 0` where `uₙ ≠ 0`, so `f₀ = c uₙ` with `c = f₀(z₁)/uₙ(z₁)` for a fixed `z₁` with `uₙ(z₁) ≠ 0`; then `aₙ = -c`, probability 0 again. (Only `K(z,z) > 0` is used. On `W ≡ 0`, `f₀ = c uₙ` near `z₁` and then everywhere by the identity theorem.)
+  Independence of `aₙ` and `(a_m)_{m≠n}`: `iIndepFun.indepFun_set`-type lemmas. Measurability for Fubini: condition on `f₀`: the law of (coefficients `x = (a_m)_{m≠n}`, `y = aₙ`) is a product `P₀ × γ`. Let `F(x,y,z) = f₀(x,z)+y uₙ(z)`, `K_{j,k} = closedBall 0 j ∩ {|uₙ| ≥ 1/k}` (compact).
+  `E = {(x,y) : ∃ z, uₙ(z) ≠ 0 ∧ F = 0 ∧ F' = 0} = ⋃_{j,k}{inf_{z∈K_{j,k}}(|F|+|F'|) = 0}`, and the infimum over a compact set of a function continuous in `z` is an infimum over a countable dense subset, so `E` is measurable. `(P₀×γ)(E) = ∫γ(E_x)dP₀(x) = 0`.

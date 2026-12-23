@@ -39,8 +39,8 @@ theorem le_integral_mul_corr_pow (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' C' q : �
     ∀ h A : ℂ → ℝ, Continuous h → HasCompactSupport h → Measurable A → (∀ z, 0 ≤ A z) →
       (∀ z w, dist z w < massRadius μ z / 4 → |h z - h w| ≤ A z * dist z w) →
       (Integrable fun z ↦ A z ^ 2 * massRadius μ z ^ 4) →
-      (c' / n - C' * q ^ n) * ∫ z, h z ^ 2 * massRadius μ z ^ 2 -
-          C' / n ^ 2 * ∫ z, A z ^ 2 * massRadius μ z ^ 4 ≤
+      (c' / n - C' * q ^ n) * (∫ z, h z ^ 2 * massRadius μ z ^ 2) -
+          C' / n ^ 2 * (∫ z, A z ^ 2 * massRadius μ z ^ 4) ≤
         ∫ z, ∫ w, h z * h w * ‖corr u z w‖ ^ (2 * n) := by
   sorry
 

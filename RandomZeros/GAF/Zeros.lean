@@ -63,7 +63,7 @@ theorem ae_integral_zeroMeasure_gaf (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKe
     (ha : IsGaussianSeq a P) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     (hψc : HasCompactSupport ψ) :
     ∀ᵐ ω ∂P, ∫ z, ψ z ∂zeroMeasure (gaf u a ω) =
-      (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖normGaf u a ω z‖ +
+      (2 * Real.pi)⁻¹ * (∫ z, Δ ψ z * Real.log ‖normGaf u a ω z‖) +
         (4 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log (covKernel u z z).re := by
   sorry
 
@@ -80,7 +80,7 @@ theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKerne
 
 /-- Almost surely all the zeros are simple. -/
 theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z).re)
-    (hu2 : ∀ z w, z ≠ w → ‖corr u z w‖ < 1) (ha : IsGaussianSeq a P) :
+    (ha : IsGaussianSeq a P) :
     ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = 0 → deriv (gaf u a ω) z ≠ 0 := by
   sorry
 
