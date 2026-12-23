@@ -23,30 +23,6 @@ public section
 
 namespace RandomZeros
 
-/-- Cauchy–Schwarz for two square integrable functions. -/
-theorem abs_integral_mul_le_sqrt {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ}
-    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
-    |∫ x, f x * g x ∂μ| ≤ √(∫ x, f x ^ 2 ∂μ) * √(∫ x, g x ^ 2 ∂μ) := by
-  have i1 : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
-  have h : ∀ t : ℝ, 0 ≤ (∫ x, f x ^ 2 ∂μ) * (t * t) +
-      2 * (∫ x, f x * g x ∂μ) * t + ∫ x, g x ^ 2 ∂μ := by
-    intro t
-    have h0 : 0 ≤ ∫ x, (t * f x + g x) ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
-    have e : ∀ x, (t * f x + g x) ^ 2 = t * t * f x ^ 2 + 2 * t * (f x * g x) + g x ^ 2 :=
-      fun x ↦ by ring
-    have i2 : Integrable (fun x ↦ t * t * f x ^ 2 + 2 * t * (f x * g x)) μ :=
-      (hf.integrable_sq.const_mul _).add (i1.const_mul _)
-    simp_rw [e] at h0
-    rw [integral_add i2 hg.integrable_sq,
-      integral_add (hf.integrable_sq.const_mul _) (i1.const_mul _), integral_const_mul,
-      integral_const_mul] at h0
-    linarith
-  have hd := discrim_le_zero h
-  rw [discrim] at hd
-  have hA : 0 ≤ ∫ x, f x ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
-  rw [← Real.sqrt_mul hA]
-  exact Real.abs_le_sqrt (by nlinarith)
-
 /-- Integration of the differential inequality `ψ' + x ψ = O(a |x| + b x²)`, `ψ 0 = 1`. -/
 theorem norm_sub_exp_neg_sq_le {ψ : ℝ → ℂ} (hψ : Differentiable ℝ ψ) (h0 : ψ 0 = 1)
     {C a b : ℝ} (hC : 0 ≤ C) (ha : 0 ≤ a) (hb : 0 ≤ b)
@@ -248,85 +224,27 @@ theorem variance_statistic {r : ℂ → ℝ} (hrm : Measurable r)
           ∂(ν.prod ν) := by
   set G : Ω → T → ℝ := fun ω t ↦ r (F ω t) * Θ t
   have hGm : Measurable (Function.uncurry G) := (hrm.comp hF).mul (hΘ.comp measurable_snd)
-  set D : T → Ω → ℝ := fun t ω ↦ M ^ 2 * r (F ω t) ^ 2
   have hlaw1 := hasLaw_apply_stdComplexGaussian hΞ hlaw
-  have hrF : ∀ t, MemLp (fun ω ↦ r (F ω t)) 2 P := fun t ↦
-    hr.comp_measurePreserving ⟨(hF.comp (measurable_id.prodMk measurable_const)),
-      (hlaw1 t).map_eq⟩
-  have hDi : ∀ t, Integrable (D t) P := fun t ↦ (hrF t).integrable_sq.const_mul _
-  set m := ∫ w, r w ^ 2 ∂stdComplexGaussian
-  have hDv : ∀ t, ∫ ω, D t ω ∂P = M ^ 2 * m := fun t ↦ by
-    simp only [D]
-    rw [integral_const_mul]
-    congr 1
-    exact (hlaw1 t).integral_comp (f := fun w ↦ r w ^ 2)
-      (hrm.pow_const 2).aestronglyMeasurable
-  have hGsq : ∀ ω t, G ω t ^ 2 ≤ D t ω := by
-    intro ω t
+  have hrF := memLp_comp_apply hΞ hlaw hr
+  have hGp : ∀ t, MemLp (fun ω ↦ G ω t) 2 P := fun t ↦ (hrF t).mul_const (Θ t)
+  have hGB : ∀ t, ∫ ω, G ω t ^ 2 ∂P ≤ M ^ 2 * ∫ w, r w ^ 2 ∂stdComplexGaussian := by
+    intro t
+    have e : ∫ ω, r (F ω t) ^ 2 ∂P = ∫ w, r w ^ 2 ∂stdComplexGaussian :=
+      (hlaw1 t).integral_comp (f := fun w ↦ r w ^ 2) (hrm.pow_const 2).aestronglyMeasurable
+    rw [← e, ← integral_const_mul]
+    refine integral_mono (hGp t).integrable_sq ((hrF t).integrable_sq.const_mul _) fun ω ↦ ?_
     have h1 : Θ t ^ 2 ≤ M ^ 2 := sq_le_sq' (abs_le.1 (hΘM t)).1 (abs_le.1 (hΘM t)).2
-    simp only [G, D, mul_pow]
+    simp only [G, mul_pow]
     rw [mul_comm (M ^ 2)]
     exact mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
-  have hGp : ∀ t, MemLp (fun ω ↦ G ω t) 2 P := fun t ↦ (hrF t).mul_const (Θ t)
-  have hGi : Integrable (Function.uncurry G) (P.prod ν) := by
-    refine integrable_prod_of_uniform hGm.aestronglyMeasurable
-      (g := fun t ω ↦ 1 + D t ω) (fun t ↦ (integrable_const 1).add (hDi t))
-      (B := 1 + M ^ 2 * m) (fun t ↦ ?_) fun t ↦ ae_of_all _ fun ω ↦ ?_
-    · rw [integral_add (integrable_const 1) (hDi t), hDv]
-      simp
-    · have h1 := hGsq ω t
-      change |G ω t| ≤ 1 + D t ω
-      nlinarith [sq_abs (G ω t), sq_nonneg (|G ω t| - 1), abs_nonneg (G ω t)]
-  set H : Ω → T × T → ℝ := fun ω z ↦ G ω z.1 * G ω z.2
-  have hHm : Measurable (Function.uncurry H) := by
-    have h1 : Measurable fun q : Ω × (T × T) ↦ (q.1, q.2.1) := by fun_prop
-    have h2 : Measurable fun q : Ω × (T × T) ↦ (q.1, q.2.2) := by fun_prop
-    exact (hGm.comp h1).mul (hGm.comp h2)
-  have hHi : Integrable (Function.uncurry H) (P.prod (ν.prod ν)) := by
-    refine integrable_prod_of_uniform hHm.aestronglyMeasurable
-      (g := fun z ω ↦ D z.1 ω + D z.2 ω) (fun z ↦ (hDi _).add (hDi _))
-      (B := M ^ 2 * m + M ^ 2 * m) (fun z ↦ ?_) fun z ↦ ae_of_all _ fun ω ↦ ?_
-    · rw [integral_add (hDi _) (hDi _), hDv, hDv]
-    · change ‖G ω z.1 * G ω z.2‖ ≤ D z.1 ω + D z.2 ω
-      rw [Real.norm_eq_abs, abs_mul]
-      nlinarith [hGsq ω z.1, hGsq ω z.2, sq_abs (G ω z.1), sq_abs (G ω z.2),
-        sq_nonneg (|G ω z.1| - |G ω z.2|)]
-  set Q : Ω → ℝ := fun ω ↦ ∫ t, G ω t ∂ν
-  change MemLp Q 2 P ∧ _ ∧ variance Q P = _
-  have hQm : AEStronglyMeasurable Q P := hGi.integral_prod_left.aestronglyMeasurable
-  have hQsq : ∀ ω, Q ω ^ 2 = ∫ z, H ω z ∂(ν.prod ν) := fun ω ↦ by
-    rw [sq]
-    exact (integral_prod_mul (μ := ν) (ν := ν) (G ω) (G ω)).symm
-  have hQ2 : MemLp Q 2 P := by
-    refine (memLp_two_iff_integrable_sq hQm).2 ?_
-    simp_rw [hQsq]
-    exact hHi.integral_prod_left
-  set e : T → ℝ := fun t ↦ ∫ ω, G ω t ∂P
-  have hei : Integrable e ν := hGi.integral_prod_right
-  have hEQ : ∫ ω, Q ω ∂P = ∫ t, e t ∂ν := integral_integral_swap hGi
-  have hEQ2 : ∫ ω, Q ω ^ 2 ∂P = ∫ z, ∫ ω, H ω z ∂P ∂(ν.prod ν) := by
-    simp_rw [hQsq]
-    exact integral_integral_swap hHi
-  have hee : Integrable (fun z : T × T ↦ e z.1 * e z.2) (ν.prod ν) := hei.mul_prod hei
-  have hEHi : Integrable (fun z ↦ ∫ ω, H ω z ∂P) (ν.prod ν) := hHi.integral_prod_right
-  have hcov : ∀ z : T × T, Θ z.1 * Θ z.2 *
-      covariance (fun ω ↦ r (F ω z.1)) (fun ω ↦ r (F ω z.2)) P =
-        (∫ ω, H ω z ∂P) - e z.1 * e z.2 := fun z ↦ by
-    have h1 : covariance (fun ω ↦ G ω z.1) (fun ω ↦ G ω z.2) P =
-        (∫ ω, H ω z ∂P) - e z.1 * e z.2 := by
-      rw [covariance_eq_sub (hGp _) (hGp _)]
-      rfl
-    rw [← h1]
-    change _ = covariance (fun ω ↦ r (F ω z.1) * Θ z.1) (fun ω ↦ r (F ω z.2) * Θ z.2) P
+  obtain ⟨hQ2, hci, hvar⟩ := variance_integral_of_bound (P := P) (m := ν) hGm hGp hGB
+  have hcov : ∀ z : T × T, covariance (fun ω ↦ G ω z.1) (fun ω ↦ G ω z.2) P =
+      Θ z.1 * Θ z.2 * covariance (fun ω ↦ r (F ω z.1)) (fun ω ↦ r (F ω z.2)) P := fun z ↦ by
+    simp only [G]
     rw [covariance_mul_const_left, covariance_mul_const_right]
     ring
-  refine ⟨hQ2, ?_, ?_⟩
-  · simp_rw [hcov]
-    exact hEHi.sub hee
-  simp_rw [hcov]
-  rw [variance_eq_sub hQ2, integral_sub hEHi hee, integral_prod_mul, ← hEQ2, ← hEQ,
-    sq (∫ ω, _ ∂P)]
-  rfl
+  simp only [hcov] at hci hvar
+  exact ⟨hQ2, hci, hvar⟩
 
 include hΘ hΘM hF hΞ hlaw in
 /-- A linear statistic of a square integrable function is defined almost surely. -/
@@ -336,9 +254,7 @@ theorem ae_integrable_statistic {q : ℂ → ℝ} (hqm : Measurable q)
   have hm : Measurable (Function.uncurry fun ω t ↦ q (F ω t) * Θ t) :=
     (hqm.comp hF).mul (hΘ.comp measurable_snd)
   have hlaw1 := hasLaw_apply_stdComplexGaussian hΞ hlaw
-  have hqF : ∀ t, MemLp (fun ω ↦ q (F ω t)) 2 P := fun t ↦
-    hq.comp_measurePreserving ⟨hF.comp (measurable_id.prodMk measurable_const),
-      (hlaw1 t).map_eq⟩
+  have hqF := memLp_comp_apply hΞ hlaw hq
   have : Integrable (Function.uncurry fun ω t ↦ q (F ω t) * Θ t) (P.prod ν) := by
     refine integrable_prod_of_uniform hm.aestronglyMeasurable
       (g := fun t ω ↦ M * (1 + q (F ω t) ^ 2))
@@ -400,7 +316,7 @@ theorem variance_statistic_le {r : ℂ → ℝ} (hrm : Measurable r)
       |covariance (fun ω ↦ r (X ω 0)) (fun ω ↦ r (X ω 1)) P| ≤ η * ‖θ‖)
     {ε : ℝ} (hε : 0 ≤ ε) (hsup : ∀ t, ∫⁻ s, ENNReal.ofReal ‖Ξ t s‖ ∂ν ≤ ENNReal.ofReal ε) :
     variance (fun ω ↦ ∫ t, r (F ω t) * Θ t ∂ν) P ≤ M ^ 2 * ν.real Set.univ * η * ε := by
-  have hΞm : Measurable (Function.uncurry Ξ) := measurable_of_hasLaw_gaussian hF hΞ hlaw
+  have hΞm : Measurable (Function.uncurry Ξ) := measurable_covariance_of_hasLaw hF hΞ hlaw
   have hp := posSemidef_of_hasLaw hΞ hlaw
   obtain ⟨-, -, hvar⟩ := variance_statistic (ν := ν) hΘ hΘM hF hΞ hlaw hrm hrL
   have hk1 := norm_le_one_of_posSemidef hΞ hp
@@ -450,7 +366,7 @@ include hΘ hΘM hF hΞ hlaw in
 theorem le_variance_log :
     (∫ t, ∫ s, ‖Ξ t s‖ ^ 2 * Θ t * Θ s ∂ν ∂ν) / 4 ≤
       variance (fun ω ↦ ∫ t, Real.log ‖F ω t‖ * Θ t ∂ν) P := by
-  have hΞm : Measurable (Function.uncurry Ξ) := measurable_of_hasLaw_gaussian hF hΞ hlaw
+  have hΞm : Measurable (Function.uncurry Ξ) := measurable_covariance_of_hasLaw hF hΞ hlaw
   have hp := posSemidef_of_hasLaw hΞ hlaw
   have hk1 := norm_le_one_of_posSemidef hΞ hp
   obtain ⟨-, -, hvar⟩ := variance_statistic (ν := ν) hΘ hΘM hF hΞ hlaw
@@ -496,7 +412,7 @@ theorem le_variance_log :
   have hsum := hasSum_integral_of_summable_integral_norm hfi hs
   have hnn : ∀ n, 0 ≤ ∫ z, f n z ∂(ν.prod ν) := by
     intro n
-    have h := integral_mul_norm_pow_nonneg_of_posSemidef (ν := ν) hΞm hp hΞ hΘ hΘM (n + 1)
+    have h := integral_mul_norm_pow_nonneg (ν := ν) hΞm hp hΞ hΘ hΘM (n + 1)
     simp only [hf]
     rw [integral_div]
     refine div_nonneg ?_ (sq_nonneg _)

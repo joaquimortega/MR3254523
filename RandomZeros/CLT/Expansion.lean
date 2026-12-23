@@ -86,29 +86,10 @@ theorem integral_norm_cov_le (t : T) : ∫ s, ‖Ξ t s‖ ∂ν ≤ ε := by
   exact H.small t
 
 omit [IsFiniteMeasure ν] in
+omit [IsProbabilityMeasure P] in
 /-- `h(F t)` is square integrable. -/
-theorem memLp_apply (t : T) : MemLp (fun ω ↦ h (F ω t)) 2 P := by
-  obtain ⟨hh, hM, hh0, -, -, hF, hΞ, hlaw, -, -, -⟩ := id H
-  have hFs : ∀ s, Measurable fun ω ↦ F ω s := fun s ↦
-    hF.comp (measurable_id.prodMk measurable_const)
-  have hhm := hh.continuous.measurable
-  have : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
-  revert t
-  have hhF : ∀ t, MemLp (fun ω ↦ h (F ω t)) 2 P := fun t ↦ by
-    have hm : AEStronglyMeasurable (fun ω ↦ h (F ω t)) P :=
-      (hhm.comp (hFs t)).aestronglyMeasurable
-    refine (memLp_two_iff_integrable_sq hm).2 ?_
-    have i1 : Integrable (fun ω ↦ ‖F ω t‖) P := by
-      simpa using integrable_norm_apply_pow hΞ hlaw t 1
-    refine ((((integrable_const 1).add (i1.const_mul 2)).add
-      (integrable_norm_apply_pow hΞ hlaw t 2)).const_mul (M ^ 2)).mono'
-      (hm.pow 2) (ae_of_all _ fun ω ↦ ?_)
-    rw [norm_pow, Real.norm_eq_abs]
-    refine (pow_le_pow_left₀ (abs_nonneg _)
-      (abs_le_of_integral_eq_zero hh hM hh0 _) 2).trans_eq ?_
-    simp only [Pi.add_apply]
-    ring
-  exact hhF
+theorem memLp_apply (t : T) : MemLp (fun ω ↦ h (F ω t)) 2 P :=
+  memLp_comp_apply H.diag H.law (memLp_stdComplexGaussian_of_bound H.contDiff H.bound) t
 
 omit [IsProbabilityMeasure P] in
 /-- `Z` is measurable. -/
@@ -190,36 +171,21 @@ theorem abs_fieldIncrement_le (t : T) (ω : Ω) :
 theorem integral_apply_mul_sub_increment (t : T) (q : ℝ → ℂ) (hq : Measurable q) :
     ∫ ω, (h (F ω t) : ℂ) * q (fieldIntegral ν Θ h F ω - fieldIncrement ν Θ h F Ξ t ω) ∂P = 0 := by
   obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, hΞm, -, -⟩ := id H
-  have : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
-  have := posSemidef_of_hasLaw hΞ hlaw
-  have := H.norm_cov_le_one
-  have := H.norm_cov_comm
-  have hΞi := H.integrable_norm_cov
-  have := H.integral_norm_cov_le
-  have : ∀ s, Measurable fun ω ↦ F ω s := fun s ↦
-    hF.comp (measurable_id.prodMk measurable_const)
-  have hhm := hh.continuous.measurable
   set g : Ω → T → ℝ := fun ω s ↦ h (F ω s) * Θ s
   set Z : Ω → ℝ := fieldIntegral ν Θ h F
   obtain ⟨hgi, -⟩ := integrable_observable (ν := ν) (P := P) hΘ hh hM hh0 hΘM hF hΞ hlaw
-  have hgm : Measurable (Function.uncurry g) :=
-    (hhm.comp hF).mul (hΘ.comp measurable_snd)
-  have : Measurable Z := hgm.stronglyMeasurable.integral_prod_right'.measurable
-  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
-  have hFae : ∀ᵐ ω ∂P, Integrable (fun s ↦ ‖F ω s‖) ν ∧ Integrable (fun s ↦ ‖F ω s‖ ^ 2) ν := by
-    filter_upwards [(hFn 1).prod_right_ae, (hFn 2).prod_right_ae] with ω h1 h2
-    exact ⟨by simpa using h1, h2⟩
   set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
-  have hdiff := H.norm_increment_le
+  have hhm := hh.continuous.measurable
   have hZD : ∀ᵐ ω ∂P, ∀ t,
       (∫ s, h (F ω s - Ξ s t * F ω t) * Θ s ∂ν) = Z ω - D t ω := by
-    filter_upwards [hFae, hgi.prod_right_ae] with ω _ h2 t
+    filter_upwards [hgi.prod_right_ae] with ω h2 t
     have hm : Measurable fun s ↦ (h (F ω s) - h (F ω s - Ξ s t * F ω t)) * Θ s := by
       have hF' : Measurable fun s ↦ F ω s := hF.comp (measurable_const.prodMk measurable_id)
       have hΞ' : Measurable fun s ↦ Ξ s t := hΞm.comp (measurable_id.prodMk measurable_const)
       exact ((hhm.comp hF').sub (hhm.comp (hF'.sub (hΞ'.mul_const _)))).mul hΘ
     have i1 : Integrable (fun s ↦ (h (F ω s) - h (F ω s - Ξ s t * F ω t)) * Θ s) ν :=
-      ((hΞi t).const_mul _).mono' hm.aestronglyMeasurable (ae_of_all _ (hdiff t ω))
+      ((H.integrable_norm_cov t).const_mul _).mono' hm.aestronglyMeasurable
+        (ae_of_all _ (H.norm_increment_le t ω))
     have i2 : Integrable (fun s ↦ h (F ω s) * Θ s) ν := h2
     change _ = (∫ s, h (F ω s) * Θ s ∂ν) - ∫ s, (h (F ω s) - h (F ω s - Ξ s t * F ω t)) * Θ s ∂ν
     rw [← integral_sub i2 i1]
@@ -229,6 +195,90 @@ theorem integral_apply_mul_sub_increment (t : T) (q : ℝ → ℂ) (hq : Measura
   filter_upwards [hZD] with ω hω
   rw [hω t]
 
+/-- The integrand `Θ(t) h(F t) D t` of `Q` is integrable on the product space. -/
+private lemma integrable_weight_mul_increment :
+    Integrable (Function.uncurry fun ω t ↦
+      Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω) (P.prod ν) := by
+  obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, -, -, -⟩ := id H
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
+  have : 0 ≤ ε := H.pos.le
+  set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
+  set G : Ω → T → ℝ := fun ω t ↦ Θ t * h (F ω t) * D t ω with hG
+  have hGm : Measurable (Function.uncurry G) :=
+    ((hΘ.comp measurable_snd).mul (hh.continuous.measurable.comp hF)).mul
+      H.measurable_fieldIncrement
+  have hGb : ∀ ω t, |G ω t| ≤ M ^ 4 * ε * (‖F ω t‖ + ‖F ω t‖ ^ 2) := by
+    intro ω t
+    simp only [hG, abs_mul]
+    refine (mul_le_mul (mul_le_mul (hΘM t) (abs_le_of_integral_eq_zero hh hM hh0 (F ω t))
+      (abs_nonneg _) hM0) (H.abs_fieldIncrement_le t ω) (abs_nonneg _)
+      (by positivity)).trans_eq ?_
+    ring
+  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
+  have i1 : Integrable (fun p : Ω × T ↦ ‖F p.1 p.2‖) (P.prod ν) := by simpa using hFn 1
+  exact ((i1.add (hFn 2)).const_mul (M ^ 4 * ε)).mono' hGm.aestronglyMeasurable
+    (ae_of_all _ fun p ↦ hGb p.1 p.2)
+
+/-- Almost surely, `Q = ∫ Θ(t) h(F t) D t dν(t)`. -/
+private lemma ae_fieldDouble_eq_integral :
+    ∀ᵐ ω ∂P, fieldDouble ν Θ h F Ξ ω =
+      ∫ t, Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω ∂ν := by
+  obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, hΞm, -, -⟩ := id H
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
+  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
+  filter_upwards [(hFn 1).prod_right_ae, (hFn 2).prod_right_ae] with ω h1' h2'
+  have j1 : Integrable (fun s ↦ ‖F ω s‖) ν := by simpa using h1'
+  have j2 : Integrable (fun s ↦ ‖F ω s‖ ^ 2) ν := h2'
+  have hm : Measurable fun p : T × T ↦ Θ p.1 * Θ p.2 *
+      (h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1))) :=
+    ((hΘ.comp measurable_fst).mul (hΘ.comp measurable_snd)).mul
+      ((measurable_increment_product hh hF hΞm).comp (measurable_const.prodMk measurable_id))
+  have i1 : Integrable (fun p : T × T ↦ M ^ 4 * ((‖F ω p.1‖ + ‖F ω p.1‖ ^ 2) * 1))
+      (ν.prod ν) := ((j1.add j2).mul_prod (integrable_const 1)).const_mul _
+  have i2 : Integrable (fun p : T × T ↦ Θ p.1 * Θ p.2 *
+      (h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1)))) (ν.prod ν) := by
+    refine i1.mono' hm.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+    have h1 : |h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1))| ≤
+        M ^ 2 * (‖F ω p.1‖ * (1 + ‖F ω p.1‖)) := by
+      refine (abs_increment_product_le hh hM hh0 _ _ _).trans ?_
+      gcongr
+      exact mul_le_of_le_one_right (by positivity) (H.norm_cov_le_one _ _)
+    rw [Real.norm_eq_abs, abs_mul, abs_mul (Θ p.1)]
+    refine (mul_le_mul (mul_le_mul (hΘM _) (hΘM _) (abs_nonneg _) hM0) h1 (abs_nonneg _)
+      (by positivity)).trans_eq ?_
+    ring
+  change (∫ p : T × T, _ ∂(ν.prod ν)) = _
+  rw [integral_prod _ i2]
+  refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+  change _ = Θ t * h (F ω t) * ∫ s, (h (F ω s) - h (F ω s - Ξ s t * F ω t)) * Θ s ∂ν
+  rw [← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun u ↦ by ring)
+
+/-- For each `t`, `E[h(F t) Θ(t) Z] = E[Θ(t) h(F t) D t]`, since `h(F t)` is uncorrelated with
+`Z - D t`. -/
+private lemma integral_observable_mul_fieldIntegral {t : T}
+    (hi : Integrable (fun ω ↦ Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω) P) :
+    ∫ ω, h (F ω t) * Θ t * fieldIntegral ν Θ h F ω ∂P =
+      ∫ ω, Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω ∂P := by
+  have i3 : Integrable (fun ω ↦ h (F ω t) * Θ t * fieldIntegral ν Θ h F ω) P := by
+    refine (((H.memLp_apply t).integrable_mul H.memLp_fieldIntegral).mul_const (Θ t)).congr
+      (ae_of_all _ fun ω ↦ ?_)
+    simp only [Pi.mul_apply]
+    ring
+  rw [← sub_eq_zero, ← integral_sub i3 hi]
+  set Z : Ω → ℝ := fieldIntegral ν Θ h F
+  set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
+  have h4 := H.integral_apply_mul_sub_increment t (fun y ↦ (y : ℂ)) Complex.measurable_ofReal
+  have e : ∀ ω, ((h (F ω t) * Θ t * Z ω - Θ t * h (F ω t) * D t ω : ℝ) : ℂ) =
+      (Θ t : ℂ) * ((h (F ω t) : ℂ) * ((Z ω - D t ω : ℝ) : ℂ)) := fun ω ↦ by
+    push_cast
+    ring
+  have h5 : ((∫ ω, h (F ω t) * Θ t * Z ω - Θ t * h (F ω t) * D t ω ∂P : ℝ) : ℂ) = 0 := by
+    rw [← integral_complex_ofReal]
+    simp_rw [e]
+    rw [integral_const_mul, h4, mul_zero]
+  exact_mod_cast h5
+
 /-- `Q` is the integral of `Θ(t) h(F t) D t`, and `E Q = E[Z²]`. -/
 theorem fieldDouble_spec :
     Integrable (Function.uncurry fun ω t ↦
@@ -236,85 +286,23 @@ theorem fieldDouble_spec :
       (∀ᵐ ω ∂P, fieldDouble ν Θ h F Ξ ω =
         ∫ t, Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω ∂ν) ∧
       ∫ ω, fieldDouble ν Θ h F Ξ ω ∂P = ∫ ω, fieldIntegral ν Θ h F ω ^ 2 ∂P := by
-  obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, hΞm, -, -⟩ := id H
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
-  have := posSemidef_of_hasLaw hΞ hlaw
-  have hk1 := H.norm_cov_le_one
-  have := H.norm_cov_comm
-  have := H.integrable_norm_cov
-  have := H.integral_norm_cov_le
-  have : ∀ s, Measurable fun ω ↦ F ω s := fun s ↦
-    hF.comp (measurable_id.prodMk measurable_const)
-  have hhm := hh.continuous.measurable
-  set g : Ω → T → ℝ := fun ω s ↦ h (F ω s) * Θ s with hg
-  set Z : Ω → ℝ := fieldIntegral ν Θ h F
-  obtain ⟨hgi, hg2⟩ := integrable_observable (ν := ν) (P := P) hΘ hh hM hh0 hΘM hF hΞ hlaw
-  have hgm : Measurable (Function.uncurry g) :=
-    (hhm.comp hF).mul (hΘ.comp measurable_snd)
-  have hZm : Measurable Z := hgm.stronglyMeasurable.integral_prod_right'.measurable
-  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
-  have hFae : ∀ᵐ ω ∂P, Integrable (fun s ↦ ‖F ω s‖) ν ∧ Integrable (fun s ↦ ‖F ω s‖ ^ 2) ν := by
-    filter_upwards [(hFn 1).prod_right_ae, (hFn 2).prod_right_ae] with ω h1 h2
-    exact ⟨by simpa using h1, h2⟩
-  have hZ2 : MemLp Z 2 P := H.memLp_fieldIntegral
-  have hhF := H.memLp_apply
-  set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
-  set Q : Ω → ℝ := fieldDouble ν Θ h F Ξ
-  have hDm : Measurable fun p : Ω × T ↦ D p.2 p.1 := H.measurable_fieldIncrement
-  have hDb := H.abs_fieldIncrement_le
-  have hdec0 := H.integral_apply_mul_sub_increment
-  set G : Ω → T → ℝ := fun ω t ↦ Θ t * h (F ω t) * D t ω with hG
-  have hGm : Measurable (Function.uncurry G) :=
-    ((hΘ.comp measurable_snd).mul (hhm.comp hF)).mul hDm
-  have hGb : ∀ ω t, |G ω t| ≤ M ^ 4 * ε * (‖F ω t‖ + ‖F ω t‖ ^ 2) := by
-    intro ω t
-    simp only [hG, abs_mul]
-    refine (mul_le_mul (mul_le_mul (hΘM t) (abs_le_of_integral_eq_zero hh hM hh0 (F ω t))
-      (abs_nonneg _) hM0) (hDb t ω) (abs_nonneg _) (by positivity)).trans_eq ?_
-    ring
-  have hGi : Integrable (Function.uncurry G) (P.prod ν) := by
-    have i1 : Integrable (fun p : Ω × T ↦ ‖F p.1 p.2‖) (P.prod ν) := by simpa using hFn 1
-    refine ((i1.add (hFn 2)).const_mul (M ^ 4 * ε)).mono' hGm.aestronglyMeasurable
-      (ae_of_all _ fun p ↦ ?_)
-    exact hGb p.1 p.2
-  have hQG : ∀ᵐ ω ∂P, Q ω = ∫ t, G ω t ∂ν := by
-    filter_upwards [hFae] with ω hω
-    have hm : Measurable fun p : T × T ↦ Θ p.1 * Θ p.2 *
-        (h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1))) := by
-      have hF' : Measurable fun s ↦ F ω s := hF.comp (measurable_const.prodMk measurable_id)
-      have h1 : Measurable fun p : T × T ↦ F ω p.1 := hF'.comp measurable_fst
-      have h2 : Measurable fun p : T × T ↦ F ω p.2 := hF'.comp measurable_snd
-      have h3 : Measurable fun p : T × T ↦ Ξ p.2 p.1 := hΞm.comp measurable_swap
-      exact ((hΘ.comp measurable_fst).mul (hΘ.comp measurable_snd)).mul
-        ((hhm.comp h1).mul ((hhm.comp h2).sub (hhm.comp (h2.sub (h3.mul h1)))))
-    have i1 : Integrable (fun p : T × T ↦ M ^ 4 * ((‖F ω p.1‖ + ‖F ω p.1‖ ^ 2) * 1))
-        (ν.prod ν) :=
-      ((hω.1.add hω.2).mul_prod (integrable_const 1)).const_mul _
-    have i2 : Integrable (fun p : T × T ↦ Θ p.1 * Θ p.2 *
-        (h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1)))) (ν.prod ν) := by
-      refine i1.mono' hm.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-      have h1 : |h (F ω p.1) * (h (F ω p.2) - h (F ω p.2 - Ξ p.2 p.1 * F ω p.1))| ≤
-          M ^ 2 * (‖F ω p.1‖ * (1 + ‖F ω p.1‖)) := by
-        refine (abs_increment_product_le hh hM hh0 _ _ _).trans ?_
-        gcongr
-        exact mul_le_of_le_one_right (by positivity) (hk1 _ _)
-      rw [Real.norm_eq_abs, abs_mul, abs_mul (Θ p.1)]
-      refine (mul_le_mul (mul_le_mul (hΘM _) (hΘM _) (abs_nonneg _) hM0) h1 (abs_nonneg _)
-        (by positivity)).trans_eq ?_
-      ring
-    change (∫ p : T × T, _ ∂(ν.prod ν)) = _
-    rw [integral_prod _ i2]
-    refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-    change _ = Θ t * h (F ω t) * ∫ s, (h (F ω s) - h (F ω s - Ξ s t * F ω t)) * Θ s ∂ν
-    rw [← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun u ↦ by ring)
+  obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, -, -, -⟩ := id H
+  have hGi := H.integrable_weight_mul_increment
+  have hQG := H.ae_fieldDouble_eq_integral
   refine ⟨hGi, hQG, ?_⟩
-  have h1 : ∫ ω, Q ω ∂P = ∫ t, ∫ ω, G ω t ∂P ∂ν :=
+  set g : Ω → T → ℝ := fun ω s ↦ h (F ω s) * Θ s
+  set Z : Ω → ℝ := fieldIntegral ν Θ h F
+  obtain ⟨-, hg2⟩ := integrable_observable (ν := ν) (P := P) hΘ hh hM hh0 hΘM hF hΞ hlaw
+  have hgm : Measurable (Function.uncurry g) :=
+    (hh.continuous.measurable.comp hF).mul (hΘ.comp measurable_snd)
+  have h1 : ∫ ω, fieldDouble ν Θ h F Ξ ω ∂P =
+      ∫ t, ∫ ω, Θ t * h (F ω t) * fieldIncrement ν Θ h F Ξ t ω ∂P ∂ν :=
     (integral_congr_ae hQG).trans (integral_integral_swap hGi)
   have hgZ : Integrable (Function.uncurry fun ω t ↦ g ω t * Z ω) (P.prod ν) := by
     have i2 : Integrable (fun p : Ω × T ↦ Z p.1 ^ 2) (P.prod ν) :=
-      hZ2.integrable_sq.comp_fst ν
-    refine (hg2.add i2).mono' (hgm.mul (hZm.comp measurable_fst)).aestronglyMeasurable
+      H.memLp_fieldIntegral.integrable_sq.comp_fst ν
+    refine (hg2.add i2).mono' (hgm.mul
+      (H.measurable_fieldIntegral.comp measurable_fst)).aestronglyMeasurable
       (ae_of_all _ fun p ↦ ?_)
     change ‖g p.1 p.2 * Z p.1‖ ≤ g p.1 p.2 ^ 2 + Z p.1 ^ 2
     rw [Real.norm_eq_abs, abs_mul]
@@ -328,27 +316,78 @@ theorem fieldDouble_spec :
     rfl
   rw [h1, h2]
   refine integral_congr_ae ?_
-  filter_upwards [hgi.prod_left_ae, hGi.prod_left_ae] with t _ i2
-  have i3 : Integrable (fun ω ↦ g ω t * Z ω) P := by
-    have := (hhF t).integrable_mul hZ2
-    refine (this.mul_const (Θ t)).congr (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.mul_apply, hg]
+  filter_upwards [hGi.prod_left_ae] with t i2
+  exact (H.integral_observable_mul_fieldIntegral i2).symm
+
+/-- The second order remainder of the exponential in `E[h(F t) e^{isZ}]`, weighted by `Θ(t)`, is
+integrable on the product space, and its integral is `O(s² ε²)`. -/
+private lemma integrable_expRemainder (s : ℝ) :
+    let R : Ω → T → ℂ := fun ω t ↦ (Θ t * h (F ω t) : ℝ) *
+      Complex.exp ((s * fieldIntegral ν Θ h F ω : ℝ) * I) *
+      (Complex.exp ((-(s * fieldIncrement ν Θ h F Ξ t ω) : ℝ) * I) - 1 -
+        (-(s * fieldIncrement ν Θ h F Ξ t ω) : ℝ) * I)
+    Integrable (Function.uncurry R) (P.prod ν) ∧
+      ‖∫ ω, ∫ t, R ω t ∂ν ∂P‖ ≤
+        ν.real Set.univ * (3 * M ^ 6 * ((∫ w, ‖w‖ ^ 2 ∂stdComplexGaussian) +
+          ∫ w, ‖w‖ ^ 3 ∂stdComplexGaussian)) * s ^ 2 * ε ^ 2 := by
+  intro R
+  obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, -, -, -⟩ := id H
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
+  have : 0 ≤ ε := H.pos.le
+  set Z : Ω → ℝ := fieldIntegral ν Θ h F
+  set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
+  set E : Ω → ℂ := fun ω ↦ Complex.exp ((s * Z ω : ℝ) * I)
+  have hEm : Measurable E := by
+    have : Measurable Z := H.measurable_fieldIntegral
+    fun_prop
+  have hEn : ∀ ω, ‖E ω‖ = 1 := fun ω ↦ norm_exp_ofReal_mul_I _
+  set m₂ := ∫ w, ‖w‖ ^ 2 ∂stdComplexGaussian
+  set m₃ := ∫ w, ‖w‖ ^ 3 ∂stdComplexGaussian
+  have hRm : Measurable (Function.uncurry R) := by
+    have h1 : Measurable fun p : Ω × T ↦ Θ p.2 * h (F p.1 p.2) :=
+      (hΘ.comp measurable_snd).mul (hh.continuous.measurable.comp hF)
+    have h2 : Measurable fun p : Ω × T ↦ -(s * D p.2 p.1) :=
+      (H.measurable_fieldIncrement.const_mul s).neg
+    have h3 : Measurable fun p : Ω × T ↦ ((-(s * D p.2 p.1) : ℝ) : ℂ) * I :=
+      (Complex.measurable_ofReal.comp h2).mul_const _
+    exact ((Complex.measurable_ofReal.comp h1).mul (hEm.comp measurable_fst)).mul
+      (((Complex.measurable_exp.comp h3).sub_const _).sub h3)
+  set Rb : Ω → T → ℝ := fun ω t ↦ 3 * M ^ 6 * s ^ 2 * ε ^ 2 * (‖F ω t‖ ^ 2 + ‖F ω t‖ ^ 3)
+    with hRb
+  have hRbb : ∀ ω t, ‖R ω t‖ ≤ Rb ω t := by
+    intro ω t
+    change ‖((Θ t * h (F ω t) : ℝ) : ℂ) * E ω *
+      (Complex.exp ((-(s * D t ω) : ℝ) * I) - 1 - (-(s * D t ω) : ℝ) * I)‖ ≤ _
+    simp only [norm_mul, hEn, mul_one, Complex.norm_real, Real.norm_eq_abs, hRb]
+    have h1 : |Θ t| * |h (F ω t)| ≤ M * (M * (1 + ‖F ω t‖)) :=
+      mul_le_mul (hΘM t) (abs_le_of_integral_eq_zero hh hM hh0 _) (abs_nonneg _) hM0
+    have h2 := norm_exp_mul_I_sub_le (-(s * D t ω))
+    have h3 : (-(s * D t ω)) ^ 2 ≤ s ^ 2 * (M ^ 2 * ε * ‖F ω t‖) ^ 2 := by
+      rw [neg_sq, mul_pow, ← sq_abs (D t ω)]
+      exact mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (abs_nonneg _) (H.abs_fieldIncrement_le t ω) 2) (sq_nonneg _)
+    refine (mul_le_mul h1 (h2.trans (mul_le_mul_of_nonneg_left h3 (by norm_num)))
+      (norm_nonneg _) (by positivity)).trans_eq ?_
     ring
-  have h3 : ∫ ω, g ω t * Z ω - G ω t ∂P = 0 := by
-    have h4 := hdec0 t (fun y ↦ (y : ℂ)) Complex.measurable_ofReal
-    have e : ∀ ω, ((g ω t * Z ω - G ω t : ℝ) : ℂ) =
-        (Θ t : ℂ) * ((h (F ω t) : ℂ) * ((Z ω - D t ω : ℝ) : ℂ)) := fun ω ↦ by
-      simp only [hg, hG]
-      push_cast
-      ring
-    have h5 : ((∫ ω, g ω t * Z ω - G ω t ∂P : ℝ) : ℂ) = 0 := by
-      rw [← integral_complex_ofReal]
-      simp_rw [e]
-      rw [integral_const_mul, h4, mul_zero]
-    exact_mod_cast h5
-  have i2' : Integrable (fun ω ↦ G ω t) P := i2
-  rw [integral_sub i3 i2'] at h3
-  linarith
+  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
+  have hRbi : Integrable (Function.uncurry Rb) (P.prod ν) :=
+    ((hFn 2).add (hFn 3)).const_mul _
+  have hRi : Integrable (Function.uncurry R) (P.prod ν) :=
+    hRbi.mono' hRm.aestronglyMeasurable (ae_of_all _ fun p ↦ hRbb p.1 p.2)
+  refine ⟨hRi, ?_⟩
+  have h1 : ∫ ω, ∫ t, R ω t ∂ν ∂P = ∫ t, ∫ ω, R ω t ∂P ∂ν := integral_integral_swap hRi
+  have h2 : ∀ t, ‖∫ ω, R ω t ∂P‖ ≤ 3 * M ^ 6 * s ^ 2 * ε ^ 2 * (m₂ + m₃) := by
+    intro t
+    have i := ((integrable_norm_apply_pow hΞ hlaw t 2).add
+      (integrable_norm_apply_pow hΞ hlaw t 3)).const_mul (3 * M ^ 6 * s ^ 2 * ε ^ 2)
+    refine (norm_integral_le_of_norm_le i (ae_of_all _ fun ω ↦ hRbb ω t)).trans_eq ?_
+    simp only [Pi.add_apply]
+    rw [integral_const_mul, integral_add (integrable_norm_apply_pow hΞ hlaw t 2)
+      (integrable_norm_apply_pow hΞ hlaw t 3), integral_norm_apply_pow hΞ hlaw,
+      integral_norm_apply_pow hΞ hlaw]
+  rw [h1]
+  refine (norm_integral_le_of_norm_le_const (ae_of_all _ h2)).trans_eq ?_
+  ring
 
 /-- The expansion of `E[Z e^{isZ}]`. -/
 theorem integral_fieldIntegral_mul_exp (s : ℝ) : ∃ r : ℂ,
@@ -359,83 +398,25 @@ theorem integral_fieldIntegral_mul_exp (s : ℝ) : ∃ r : ℂ,
         s * I * (∫ ω, Complex.exp ((s * fieldIntegral ν Θ h F ω : ℝ) * I) *
           (fieldDouble ν Θ h F Ξ ω : ℂ) ∂P) - r := by
   obtain ⟨hh, hM, hh0, hΘ, hΘM, hF, hΞ, hlaw, -, -, -⟩ := id H
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
-  have := posSemidef_of_hasLaw hΞ hlaw
-  have := H.norm_cov_le_one
-  have := H.norm_cov_comm
-  have := H.integrable_norm_cov
-  have := H.integral_norm_cov_le
-  have : ∀ s, Measurable fun ω ↦ F ω s := fun s ↦
-    hF.comp (measurable_id.prodMk measurable_const)
-  have hhm := hh.continuous.measurable
   set g : Ω → T → ℝ := fun ω s ↦ h (F ω s) * Θ s with hg
   set Z : Ω → ℝ := fieldIntegral ν Θ h F
-  obtain ⟨hgi, -⟩ := integrable_observable (ν := ν) (P := P) hΘ hh hM hh0 hΘM hF hΞ hlaw
-  have hgm : Measurable (Function.uncurry g) :=
-    (hhm.comp hF).mul (hΘ.comp measurable_snd)
-  have hZm : Measurable Z := hgm.stronglyMeasurable.integral_prod_right'.measurable
-  have hFn := integrable_norm_pow_prod (ν := ν) hF hΞ hlaw
-  have : ∀ᵐ ω ∂P, Integrable (fun s ↦ ‖F ω s‖) ν ∧ Integrable (fun s ↦ ‖F ω s‖ ^ 2) ν := by
-    filter_upwards [(hFn 1).prod_right_ae, (hFn 2).prod_right_ae] with ω h1 h2
-    exact ⟨by simpa using h1, h2⟩
   set D : T → Ω → ℝ := fieldIncrement ν Θ h F Ξ
   set Q : Ω → ℝ := fieldDouble ν Θ h F Ξ
-  have hDm : Measurable fun p : Ω × T ↦ D p.2 p.1 := H.measurable_fieldIncrement
-  have hDb := H.abs_fieldIncrement_le
+  obtain ⟨hgi, -⟩ := integrable_observable (ν := ν) (P := P) hΘ hh hM hh0 hΘM hF hΞ hlaw
   have hdec0 := H.integral_apply_mul_sub_increment
   set E : Ω → ℂ := fun ω ↦ Complex.exp ((s * Z ω : ℝ) * I) with hE
-  have hEm : Measurable E := by fun_prop
+  have hEm : Measurable E := by
+    have : Measurable Z := H.measurable_fieldIntegral
+    fun_prop
   have hEn : ∀ ω, ‖E ω‖ = 1 := fun ω ↦ norm_exp_ofReal_mul_I _
   set G : Ω → T → ℝ := fun ω t ↦ Θ t * h (F ω t) * D t ω with hG
-  obtain ⟨hGi', hQG', -⟩ := H.fieldDouble_spec
-  have hGi : Integrable (Function.uncurry G) (P.prod ν) := hGi'
-  have hQG : ∀ᵐ ω ∂P, Q ω = ∫ t, G ω t ∂ν := hQG'
-  set m₂ := ∫ w, ‖w‖ ^ 2 ∂stdComplexGaussian
-  set m₃ := ∫ w, ‖w‖ ^ 3 ∂stdComplexGaussian
+  have hGi : Integrable (Function.uncurry G) (P.prod ν) := H.integrable_weight_mul_increment
+  have hQG : ∀ᵐ ω ∂P, Q ω = ∫ t, G ω t ∂ν := H.ae_fieldDouble_eq_integral
   set R : Ω → T → ℂ := fun ω t ↦ (Θ t * h (F ω t) : ℝ) * E ω *
     (Complex.exp ((-(s * D t ω) : ℝ) * I) - 1 - (-(s * D t ω) : ℝ) * I) with hR
-  have hRm : Measurable (Function.uncurry R) := by
-    have h1 : Measurable fun p : Ω × T ↦ Θ p.2 * h (F p.1 p.2) :=
-      (hΘ.comp measurable_snd).mul (hhm.comp hF)
-    have h2 : Measurable fun p : Ω × T ↦ -(s * D p.2 p.1) := (hDm.const_mul s).neg
-    have h3 : Measurable fun p : Ω × T ↦ ((-(s * D p.2 p.1) : ℝ) : ℂ) * I :=
-      (Complex.measurable_ofReal.comp h2).mul_const _
-    exact ((Complex.measurable_ofReal.comp h1).mul (hEm.comp measurable_fst)).mul
-      (((Complex.measurable_exp.comp h3).sub_const _).sub h3)
-  set Rb : Ω → T → ℝ := fun ω t ↦ 3 * M ^ 6 * s ^ 2 * ε ^ 2 * (‖F ω t‖ ^ 2 + ‖F ω t‖ ^ 3)
-    with hRb
-  have hRbb : ∀ ω t, ‖R ω t‖ ≤ Rb ω t := by
-    intro ω t
-    simp only [hR, norm_mul, hEn, mul_one, Complex.norm_real, Real.norm_eq_abs, hRb]
-    have h1 : |Θ t| * |h (F ω t)| ≤ M * (M * (1 + ‖F ω t‖)) :=
-      mul_le_mul (hΘM t) (abs_le_of_integral_eq_zero hh hM hh0 _) (abs_nonneg _) hM0
-    have h2 := norm_exp_mul_I_sub_le (-(s * D t ω))
-    have h3 : (-(s * D t ω)) ^ 2 ≤ s ^ 2 * (M ^ 2 * ε * ‖F ω t‖) ^ 2 := by
-      rw [neg_sq, mul_pow, ← sq_abs (D t ω)]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) (hDb t ω) 2)
-        (sq_nonneg _)
-    refine (mul_le_mul h1 (h2.trans (mul_le_mul_of_nonneg_left h3 (by norm_num)))
-      (norm_nonneg _) (by positivity)).trans_eq ?_
-    ring
-  have hRbi : Integrable (Function.uncurry Rb) (P.prod ν) :=
-    ((hFn 2).add (hFn 3)).const_mul _
-  have hRi : Integrable (Function.uncurry R) (P.prod ν) :=
-    hRbi.mono' hRm.aestronglyMeasurable (ae_of_all _ fun p ↦ hRbb p.1 p.2)
+  obtain ⟨hRi', hrb⟩ := H.integrable_expRemainder s
+  have hRi : Integrable (Function.uncurry R) (P.prod ν) := hRi'
   set r : ℂ := ∫ ω, ∫ t, R ω t ∂ν ∂P with hr
-  have hrb : ‖r‖ ≤ ν.real Set.univ * (3 * M ^ 6 * (m₂ + m₃)) * s ^ 2 * ε ^ 2 := by
-    have h1 : r = ∫ t, ∫ ω, R ω t ∂P ∂ν := integral_integral_swap hRi
-    have h2 : ∀ t, ‖∫ ω, R ω t ∂P‖ ≤ 3 * M ^ 6 * s ^ 2 * ε ^ 2 * (m₂ + m₃) := by
-      intro t
-      have i := ((integrable_norm_apply_pow hΞ hlaw t 2).add
-        (integrable_norm_apply_pow hΞ hlaw t 3)).const_mul (3 * M ^ 6 * s ^ 2 * ε ^ 2)
-      refine (norm_integral_le_of_norm_le i (ae_of_all _ fun ω ↦ hRbb ω t)).trans_eq ?_
-      simp only [Pi.add_apply]
-      rw [integral_const_mul, integral_add (integrable_norm_apply_pow hΞ hlaw t 2)
-        (integrable_norm_apply_pow hΞ hlaw t 3), integral_norm_apply_pow hΞ hlaw,
-        integral_norm_apply_pow hΞ hlaw]
-    rw [h1]
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ h2)).trans_eq ?_
-    ring
   refine ⟨r, hrb, ?_⟩
   change ∫ ω, (Z ω : ℂ) * E ω ∂P = s * I * (∫ ω, E ω * (Q ω : ℂ) ∂P) - r
   set W : Ω → T → ℂ := fun ω t ↦ (g ω t : ℂ) * E ω with hW

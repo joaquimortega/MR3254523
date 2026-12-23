@@ -11,7 +11,8 @@ public import RandomZeros.LogCovariance
 # Facts on proper complex Gaussian vectors used in the central limit theorem
 
 Sums of independent Gaussian vectors, one-coordinate marginals, independence for a block diagonal
-covariance, moments, and positivity of the covariance kernel of a Gaussian family.
+covariance, moments, and positivity and measurability of the covariance kernel of a Gaussian
+family.
 -/
 
 open MeasureTheory ProbabilityTheory Complex
@@ -34,12 +35,8 @@ theorem exists_mul_conjTranspose_eq {ι : Type*} [Fintype ι] {C : Matrix ι ι 
     (hC : C.PosSemidef) : ∃ L : Matrix ι ι ℂ, L * Lᴴ = C := by
   classical
   open scoped MatrixOrder in
-  refine ⟨CFC.sqrt C, ?_⟩
-  open scoped MatrixOrder in
-  have h : (CFC.sqrt C)ᴴ = CFC.sqrt C :=
-    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg C)).isHermitian.eq
-  open scoped MatrixOrder in
-  rw [h, CFC.sqrt_mul_sqrt_self C hC.nonneg]
+  obtain ⟨L, hL⟩ := CStarAlgebra.nonneg_iff_eq_mul_star_self.1 hC.nonneg
+  exact ⟨L, hL.symm⟩
 
 /-- Linear images of centred proper complex Gaussians. -/
 theorem map_mulVec_gaussian {C : Matrix ι ι ℂ} (hC : C.PosSemidef) (L : Matrix κ ι ℂ) :
@@ -258,8 +255,13 @@ theorem conj_of_posSemidef
   have := (hp 2 ![t, s]).isHermitian.apply 1 0
   simpa using this.symm
 
-/-- The proof of `measurable_covariance_of_hasLaw`. -/
-theorem measurable_of_hasLaw_gaussian [MeasurableSpace T] (hF : Measurable (Function.uncurry F))
+end Family
+
+variable {T : Type*} [MeasurableSpace T]
+
+/-- The covariance function of a jointly measurable Gaussian family is measurable. -/
+theorem measurable_covariance_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {F : Ω → T → ℂ} {Ξ : T → T → ℂ} (hF : Measurable (Function.uncurry F))
     (hΞ : ∀ t, Ξ t t = 1) (hlaw : ∀ (n : ℕ) (t : Fin n → T), HasLaw (fun ω j ↦ F ω (t j))
       (properComplexGaussianMeasure 0 (Matrix.of fun j k ↦ Ξ (t j) (t k))) P) :
     Measurable (Function.uncurry Ξ) := by
@@ -284,6 +286,5 @@ theorem measurable_of_hasLaw_gaussian [MeasurableSpace T] (hF : Measurable (Func
     exact h1.mul (Complex.continuous_conj.measurable.comp h2)
   exact (hm.stronglyMeasurable.integral_prod_right' (ν := P)).measurable
 
-end Family
 
 end RandomZeros

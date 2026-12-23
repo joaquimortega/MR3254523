@@ -9,10 +9,13 @@ public import Mathlib
 
 /-!
 # Integrals of functions measurable for a sub-σ-algebra
+
+If `g(·, s)` is measurable for a sub-σ-algebra `𝒢` for every `s`, and `g` is jointly measurable
+and integrable, then `ω ↦ ∫ g(ω, s) dν(s)` agrees almost surely with a function measurable for
+`𝒢`: it has the same integral as its conditional expectation on every measurable set.
 -/
 
 open MeasureTheory
-open scoped ENNReal NNReal
 
 public section
 
@@ -20,113 +23,61 @@ namespace RandomZeros
 
 variable {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsFiniteMeasure ν]
 
-/-- The proof of `integral_ae_eq_condExp`. -/
-theorem ae_eq_condExp_integral {Ω : Type*} {𝒢 mΩ : MeasurableSpace Ω} (h𝒢 : 𝒢 ≤ mΩ)
+/-- A function measurable for a sub-σ-algebra `𝒢` can be tested against the conditional
+expectation of a bounded weight instead of the weight itself. -/
+private lemma integral_mul_condExp_of_stronglyMeasurable {Ω : Type*} {𝒢 mΩ : MeasurableSpace Ω}
+    (h𝒢 : 𝒢 ≤ mΩ) {P : Measure Ω} [IsProbabilityMeasure P] {f w : Ω → ℝ}
+    (hf : StronglyMeasurable[𝒢] f) (hfi : Integrable f P) (hwm : AEStronglyMeasurable w P)
+    (hwb : ∀ᵐ ω ∂P, ‖w ω‖ ≤ 1) : ∫ ω, f ω * (P[w | 𝒢]) ω ∂P = ∫ ω, f ω * w ω ∂P := by
+  have hwi : Integrable w P := Integrable.of_bound hwm 1 hwb
+  have hfw : Integrable (f * w) P := hfi.mul_bdd hwm hwb
+  have h := condExp_mul_of_stronglyMeasurable_left (μ := P) hf hfw hwi
+  exact (integral_congr_ae h).symm.trans (integral_condExp h𝒢)
+
+/-- An integral `∫ g(·, s) dν(s)` of functions measurable for a σ-algebra `𝒢` is almost surely
+measurable for `𝒢`, without joint measurability with respect to `𝒢`. -/
+theorem integral_ae_eq_condExp {Ω : Type*} {𝒢 mΩ : MeasurableSpace Ω} (h𝒢 : 𝒢 ≤ mΩ)
     {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → T → ℝ}
     (hg : Measurable (Function.uncurry g)) (hgi : Integrable (Function.uncurry g) (P.prod ν))
     (hg𝒢 : ∀ s, Measurable[𝒢] fun ω ↦ g ω s) :
     (fun ω ↦ ∫ s, g ω s ∂ν) =ᵐ[P] P[fun ω ↦ ∫ s, g ω s ∂ν | 𝒢] := by
   set Y : Ω → ℝ := fun ω ↦ ∫ s, g ω s ∂ν
-  have hYi : Integrable Y P := hgi.integral_prod_left
-  have hYm : Measurable Y := hg.stronglyMeasurable.integral_prod_right'.measurable
-  set Z := P[Y | 𝒢] with hZ
+  have hYi : Integrable Y P :=
+    ⟨hg.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable, hgi.integral_prod_left.2⟩
+  set Z := P[Y | 𝒢]
   have hZm : StronglyMeasurable[𝒢] Z := stronglyMeasurable_condExp
-  have hZm' : Measurable Z := (hZm.mono h𝒢).measurable
   have hZi : Integrable Z P := integrable_condExp
-  set W : Ω → ℝ := fun ω ↦ if 0 ≤ Y ω - Z ω then 1 else -1 with hW
-  have hWm : Measurable W := Measurable.ite (measurableSet_le measurable_const (hYm.sub hZm'))
-    measurable_const measurable_const
-  have hWb : ∀ ω, ‖W ω‖ ≤ 1 := fun ω ↦ by
-    simp only [hW]
-    split_ifs <;> simp
-  have hWi : Integrable W P := Integrable.of_bound hWm.aestronglyMeasurable 1 (ae_of_all _ hWb)
-  set W' := P[W | 𝒢] with hW'
-  have hW'm : StronglyMeasurable[𝒢] W' := stronglyMeasurable_condExp
-  have hW'b : ∀ᵐ ω ∂P, ‖W' ω‖ ≤ 1 := by
-    exact ae_bdd_norm_condExp_of_ae_bdd_norm (ae_of_all _ hWb)
-  set V : Ω → ℝ := W - W' with hV
-  have hVm : AEStronglyMeasurable V P :=
-    hWi.aestronglyMeasurable.sub (hW'm.mono h𝒢).aestronglyMeasurable
-  have hVb : ∀ᵐ ω ∂P, ‖V ω‖ ≤ 2 := by
-    filter_upwards [hW'b] with ω h
-    refine (norm_sub_le _ _).trans ?_
-    linarith [hWb ω]
-  have hVi : Integrable V P := Integrable.of_bound hVm 2 hVb
-  have hVc : P[V | 𝒢] =ᵐ[P] 0 := by
-    have h1 := condExp_sub (μ := P) hWi (integrable_condExp (μ := P) (m := 𝒢) (f := W)) 𝒢
-    have h2 : P[W' | 𝒢] = W' :=
-      condExp_of_stronglyMeasurable h𝒢 hW'm integrable_condExp
-    refine h1.trans (ae_of_all _ fun ω ↦ ?_)
-    rw [h2]
-    simp [hW']
-  -- `V` is orthogonal to the integrable `𝒢`-measurable functions
-  have horth : ∀ f : Ω → ℝ, StronglyMeasurable[𝒢] f → Integrable f P →
-      ∫ ω, f ω * V ω ∂P = 0 := by
-    intro f hf hfi
-    have hfV : Integrable (f * V) P := hfi.mul_bdd hVm hVb
-    have h1 := condExp_mul_of_stronglyMeasurable_left (μ := P) hf hfV hVi
-    have h2 : P[f * V | 𝒢] =ᵐ[P] 0 := by
-      filter_upwards [h1, hVc] with ω h h'
-      rw [h]
-      simp [h']
-    have h3 := integral_condExp (μ := P) (m := 𝒢) (f := f * V) h𝒢
-    rw [integral_congr_ae h2] at h3
-    simpa using h3.symm
-  have hgV : Integrable (Function.uncurry fun ω s ↦ g ω s * V ω) (P.prod ν) := by
-    refine hgi.mul_bdd (c := 2) (hVm.comp_quasiMeasurePreserving
-      Measure.quasiMeasurePreserving_fst) ?_
-    exact Measure.quasiMeasurePreserving_fst.ae hVb
-  have hYV : ∫ ω, Y ω * V ω ∂P = 0 := by
-    have h1 : ∫ ω, Y ω * V ω ∂P = ∫ ω, ∫ s, g ω s * V ω ∂ν ∂P := by
-      refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-      exact (integral_mul_const (V ω) (g ω)).symm
-    rw [h1, integral_integral_swap hgV]
-    refine integral_eq_zero_of_ae ?_
+  refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hYi hZi fun A hA _ ↦ ?_
+  set w : Ω → ℝ := A.indicator fun _ ↦ 1 with hw
+  have hwm : AEStronglyMeasurable w P :=
+    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
+  have hwb : ∀ᵐ ω ∂P, ‖w ω‖ ≤ 1 :=
+    ae_of_all _ fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp)
+  have hmul : ∀ f : Ω → ℝ, ∫ ω in A, f ω ∂P = ∫ ω, f ω * w ω ∂P := fun f ↦ by
+    rw [← integral_indicator hA]
+    refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+    by_cases h : ω ∈ A <;> simp [hw, h]
+  set W := P[w | 𝒢]
+  have hWm : AEStronglyMeasurable W P :=
+    (stronglyMeasurable_condExp.mono h𝒢).aestronglyMeasurable
+  have hWb : ∀ᵐ ω ∂P, ‖W ω‖ ≤ 1 := ae_bdd_norm_condExp_of_ae_bdd_norm hwb
+  have hswap : Integrable (Function.uncurry fun ω s ↦ g ω s * W ω) (P.prod ν) :=
+    hgi.mul_bdd (c := 1) hWm.comp_fst (Measure.quasiMeasurePreserving_fst.ae hWb)
+  have hswap' : Integrable (Function.uncurry fun ω s ↦ g ω s * w ω) (P.prod ν) :=
+    hgi.mul_bdd (c := 1) hwm.comp_fst (Measure.quasiMeasurePreserving_fst.ae hwb)
+  have key : ∫ ω, Y ω * W ω ∂P = ∫ ω, Y ω * w ω ∂P := by
+    simp only [Y, ← integral_mul_const]
+    rw [integral_integral_swap hswap, integral_integral_swap hswap']
+    refine integral_congr_ae ?_
     filter_upwards [hgi.prod_left_ae] with s hs
-    exact horth _ (hg𝒢 s).stronglyMeasurable hs
-  have hZV : ∫ ω, Z ω * V ω ∂P = 0 := horth Z hZm hZi
-  have hDi : Integrable (Y - Z) P := hYi.sub hZi
-  have hDW' : ∫ ω, (Y - Z) ω * W' ω ∂P = 0 := by
-    have hfi : Integrable (W' * (Y - Z)) P :=
-      hDi.bdd_mul (hW'm.mono h𝒢).aestronglyMeasurable hW'b
-    have h1 := condExp_mul_of_stronglyMeasurable_left (μ := P) hW'm hfi hDi
-    have h2 : P[Y - Z | 𝒢] =ᵐ[P] 0 := by
-      have h := condExp_sub (μ := P) hYi hZi 𝒢
-      have h' : P[Z | 𝒢] = Z := condExp_of_stronglyMeasurable h𝒢 hZm hZi
-      refine h.trans (ae_of_all _ fun ω ↦ ?_)
-      rw [h', ← hZ]
-      simp
-    have h3 : P[W' * (Y - Z) | 𝒢] =ᵐ[P] 0 := by
-      filter_upwards [h1, h2] with ω h h'
-      rw [h]
-      simp [h']
-    have h4 := integral_condExp (μ := P) (m := 𝒢) (f := W' * (Y - Z)) h𝒢
-    rw [integral_congr_ae h3] at h4
-    simp only [Pi.zero_apply, integral_zero, Pi.mul_apply] at h4
-    rw [h4]
-    exact integral_congr_ae (ae_of_all _ fun ω ↦ mul_comm _ _)
-  have habs : ∫ ω, |Y ω - Z ω| ∂P = 0 := by
-    have e : ∀ ω, |Y ω - Z ω| = (Y ω * V ω - Z ω * V ω) + (Y - Z) ω * W' ω := by
-      intro ω
-      have h1 : |Y ω - Z ω| = (Y ω - Z ω) * W ω := by
-        simp only [hW]
-        split_ifs with h
-        · rw [abs_of_nonneg h, mul_one]
-        · rw [abs_of_neg (not_le.1 h)]
-          ring
-      rw [h1]
-      simp only [hV, Pi.sub_apply]
-      ring
-    simp_rw [e]
-    have i1 : Integrable (fun ω ↦ Y ω * V ω) P := hYi.mul_bdd hVm hVb
-    have i2 : Integrable (fun ω ↦ Z ω * V ω) P := hZi.mul_bdd hVm hVb
-    have i3 : Integrable (fun ω ↦ (Y - Z) ω * W' ω) P :=
-      hDi.mul_bdd (hW'm.mono h𝒢).aestronglyMeasurable hW'b
-    have i12 : Integrable (fun ω ↦ Y ω * V ω - Z ω * V ω) P := i1.sub i2
-    rw [integral_add i12 i3, integral_sub i1 i2, hYV, hZV, hDW']
-    ring
-  have h := (integral_eq_zero_iff_of_nonneg (fun ω ↦ abs_nonneg (Y ω - Z ω)) hDi.abs).1 habs
-  filter_upwards [h] with ω hω
-  exact sub_eq_zero.1 (abs_eq_zero.1 hω)
+    exact integral_mul_condExp_of_stronglyMeasurable h𝒢 (hg𝒢 s).stronglyMeasurable hs hwm hwb
+  have hYW : ∫ ω, Y ω * W ω ∂P = ∫ ω, Z ω * W ω ∂P := by
+    have hWm' : StronglyMeasurable[𝒢] W := stronglyMeasurable_condExp
+    have hWY : Integrable (W * Y) P := hYi.bdd_mul hWm hWb
+    have h := condExp_mul_of_stronglyMeasurable_left (μ := P) hWm' hWY hYi
+    have e := (integral_condExp h𝒢).symm.trans (integral_congr_ae h)
+    simpa only [Pi.mul_apply, mul_comm] using e
+  rw [hmul, hmul, ← key, hYW,
+    integral_mul_condExp_of_stronglyMeasurable h𝒢 hZm hZi hwm hwb]
 
 end RandomZeros
