@@ -5,14 +5,16 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Integrals of functions measurable for a sub-σ-algebra
 
-If `g(·, s)` is measurable for a sub-σ-algebra `𝒢` for every `s`, and `g` is jointly measurable
-and integrable, then `ω ↦ ∫ g(ω, s) dν(s)` agrees almost surely with a function measurable for
-`𝒢`: it has the same integral as its conditional expectation on every measurable set.
+If `g(·, s)` is measurable for a sub-σ-algebra `𝒢` for every `s`, and `g` is integrable
+for the product measure, then `ω ↦ ∫ g(ω, s) dν(s)` agrees almost surely with a function measurable
+for `𝒢`: it has the same integral as its conditional expectation on every measurable set.
 -/
 
 open MeasureTheory
@@ -38,12 +40,11 @@ private lemma integral_mul_condExp_of_stronglyMeasurable {Ω : Type*} {𝒢 mΩ 
 measurable for `𝒢`, without joint measurability with respect to `𝒢`. -/
 theorem integral_ae_eq_condExp {Ω : Type*} {𝒢 mΩ : MeasurableSpace Ω} (h𝒢 : 𝒢 ≤ mΩ)
     {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → T → ℝ}
-    (hg : Measurable (Function.uncurry g)) (hgi : Integrable (Function.uncurry g) (P.prod ν))
+    (hgi : Integrable (Function.uncurry g) (P.prod ν))
     (hg𝒢 : ∀ s, Measurable[𝒢] fun ω ↦ g ω s) :
     (fun ω ↦ ∫ s, g ω s ∂ν) =ᵐ[P] P[fun ω ↦ ∫ s, g ω s ∂ν | 𝒢] := by
   set Y : Ω → ℝ := fun ω ↦ ∫ s, g ω s ∂ν
-  have hYi : Integrable Y P :=
-    ⟨hg.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable, hgi.integral_prod_left.2⟩
+  have hYi : Integrable Y P := hgi.integral_prod_left
   set Z := P[Y | 𝒢]
   have hZm : StronglyMeasurable[𝒢] Z := stronglyMeasurable_condExp
   have hZi : Integrable Z P := integrable_condExp

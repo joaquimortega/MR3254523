@@ -25,11 +25,6 @@ namespace RandomZeros
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-/-- The standard complex Gaussian is a probability measure. -/
-instance isProbabilityMeasure_stdComplexGaussian : IsProbabilityMeasure stdComplexGaussian := by
-  rw [stdComplexGaussian_eq]
-  infer_instance
-
 /-- A positive semidefinite matrix is of the form `L Lᴴ`. -/
 theorem exists_mul_conjTranspose_eq {ι : Type*} [Fintype ι] {C : Matrix ι ι ℂ}
     (hC : C.PosSemidef) : ∃ L : Matrix ι ι ℂ, L * Lᴴ = C := by

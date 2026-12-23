@@ -18,7 +18,6 @@ below by `(c/n) ∫ a² ρ²`, and a difference term, bounded from above by
 ## Implementation notes
 
 * In `le_integral_mul_corr_pow` the far part is bounded using only `∫ |θ(z, w)| dm(w)`, by symmetry.
-  The hypothesis `0 ≤ A z` of the statement is not used.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -265,7 +264,7 @@ private theorem integral_sq_sub_mul_norm_corr_pow_le {u : ℕ → ℂ → ℂ} {
 theorem le_integral_mul_corr_pow (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' C' q : ℝ, 0 < c' ∧ 0 < C' ∧
     0 < q ∧ q < 1 ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
     ∀ u : ℕ → ℂ → ℂ, HasKernelEstimates φ μ u C c ε → ∀ n : ℕ, 1 ≤ n →
-    ∀ h A : ℂ → ℝ, Continuous h → HasCompactSupport h → Measurable A → (∀ z, 0 ≤ A z) →
+    ∀ h A : ℂ → ℝ, Continuous h → HasCompactSupport h → Measurable A →
       (∀ z w, dist z w < massRadius μ z / 4 → |h z - h w| ≤ A z * dist z w) →
       (Integrable fun z ↦ A z ^ 2 * massRadius μ z ^ 4) →
       (c' / n - C' * q ^ n) * (∫ z, h z ^ 2 * massRadius μ z ^ 2) -
@@ -285,12 +284,10 @@ theorem le_integral_mul_corr_pow (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' C' q : �
   set C' := max (2 * C₁ / q) (Real.pi * C₀ ^ 2)
   have hC'0 : 0 < C' := lt_max_of_lt_right (mul_pos Real.pi_pos (pow_pos hC₀0 2))
   refine ⟨Real.pi / (4 * C₀), C', q, div_pos Real.pi_pos (by linarith), hC'0, hq0, hq1, ?_⟩
-  intro φ μ hφ hμ u hu n hn h A hh hhc hAm _ hA hAi
+  intro φ μ hφ hμ u hu n hn h A hh hhc hAm hA hAi
   have hg := hu.isGAFSystem hφ
-  have hC : 0 < C := one_pos.trans_le hu.one_le
   have hCC : C₀ = C := max_eq_left hu.one_le
-  have hK (z : ℂ) : 0 < (covKernel u z z).re :=
-    (mul_pos (inv_pos.2 hC) (Real.exp_pos _)).trans_le (hu.le_diag z)
+  have hK := hu.covKernel_self_pos
   have hρ0 := (hφ.isDoublingMeasure hμ).massRadius_pos
   have hcorr : Continuous fun p : ℂ × ℂ ↦ ‖corr u p.1 p.2‖ := continuous_norm_corr hg hK
   have h1θ (z w : ℂ) : ‖corr u z w‖ ≤ 1 := norm_corr_le_one hg.summable z w

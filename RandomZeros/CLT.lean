@@ -221,11 +221,6 @@ private lemma abs_logErr_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) {x : ℂ
   have h5 := neg_abs_le (Real.log ‖x‖)
   constructor <;> linarith [ha.1, ha.2, hb.1, hb.2, h3.1, h3.2]
 
-/-- A standard complex Gaussian is almost surely not zero. -/
-private lemma ae_ne_zero_stdComplexGaussian : ∀ᵐ x ∂stdComplexGaussian, x ≠ 0 := by
-  rw [stdComplexGaussian_eq]
-  exact ae_iff.2 (by simp)
-
 /-- The error of the regularization is square integrable. -/
 private lemma memLp_logErr {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     MemLp (logErr δ) 2 stdComplexGaussian := by
@@ -410,7 +405,7 @@ theorem abs_deriv_charFun_add_le {h : ℂ → ℝ} (hh : ContDiff ℝ 2 h) {M : 
       Measurable (Function.uncurry F) → (∀ t, Ξ t t = 1) →
       (∀ (n : ℕ) (t : Fin n → T), HasLaw (fun ω j ↦ F ω (t j))
         (properComplexGaussianMeasure 0 (Matrix.of fun j k ↦ Ξ (t j) (t k))) P) →
-      0 < ε → ε ≤ 1 → (∀ t, ∫⁻ s, ENNReal.ofReal ‖Ξ t s‖ ∂ν ≤ ENNReal.ofReal ε) →
+      0 < ε → (∀ t, ∫⁻ s, ENNReal.ofReal ‖Ξ t s‖ ∂ν ≤ ENNReal.ofReal ε) →
       ∀ σ : ℝ, 0 < σ → σ ^ 2 = variance (fun ω ↦ ∫ t, h (F ω t) * Θ t ∂ν) P → c * ε ≤ σ ^ 2 →
       ∀ x : ℝ, ‖deriv (charFun (P.map fun ω ↦ (∫ t, h (F ω t) * Θ t ∂ν) / σ)) x +
           x * charFun (P.map fun ω ↦ (∫ t, h (F ω t) * Θ t ∂ν) / σ) x‖ ≤
@@ -428,7 +423,7 @@ theorem abs_deriv_charFun_add_le {h : ℂ → ℝ} (hh : ContDiff ℝ 2 h) {M : 
   have hK0 : 0 ≤ K := by positivity
   have hB0 : 0 ≤ B := by positivity
   refine ⟨√K / c + B / (c * √c) + 1, by positivity, ?_⟩
-  intro Ω _ P F Ξ ε hF hΞ hlaw hε _ hsup σ hσ hσ2 hcε x
+  intro Ω _ P F Ξ ε hF hΞ hlaw hε hsup σ hσ hσ2 hcε x
   have : IsProbabilityMeasure P := (hlaw 0 Fin.elim0).isProbabilityMeasure_iff.2 inferInstance
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0).1
   have hWM : W = M := abs_of_nonneg hM0
@@ -733,11 +728,11 @@ private theorem tendsto_charFun_integral_log (hΘ : Measurable Θ) {M : ℝ} (h�
     rw [Real.zero_rpow (by norm_num), Real.zero_rpow (by norm_num)] at h1
     simp only [mul_zero, add_zero, zero_mul] at h1
     exact h1.eventually_lt_const (half_pos he)
-  filter_upwards [hsmall, hlow, hε.eventually_le_const zero_lt_one] with i hi1 hi2 hi3
+  filter_upwards [hsmall, hlow] with i hi1 hi2
   rw [dist_eq_norm]
   have key := norm_charFun_statistic_log_sub_le (ν := ν) hΘ hΘM₀ hM01 hη.le hc (hε0 i) hC.le
     hhd hhM hh0 hhL hrm hrL hdecomp (hF i) (hΞ i) (hlaw i) (hsup i) (hpair (Ω i) (P i))
-    (hode (Ω i) (P i) (F i) (Ξ i) (ε i) (hF i) (hΞ i) (hlaw i) (hε0 i) hi3 (hsup i)) hi2 hηA x
+    (hode (Ω i) (P i) (F i) (Ξ i) (ε i) (hF i) (hΞ i) (hlaw i) (hε0 i) (hsup i)) hi2 hηA x
   exact key.trans_lt (by linarith)
 
 /-- **Theorem 4.1**, corrected. -/

@@ -358,8 +358,7 @@ theorem le_integral_corr_sq_of_isLocallyFlat {φ : ℂ → ℝ} {μ : Measure �
   have hρ0 : ∀ z, 0 < ρ z := (hφL.isDoublingMeasure hμL).massRadius_pos
   have hρL : Continuous ρ := continuous_massRadius _
   have hg := hu.isGAFSystem hφL
-  have hKpos (z : ℂ) : 0 < (covKernel u z z).re :=
-    (mul_pos (inv_pos.2 hC) (Real.exp_pos _)).trans_le (hu.le_diag z)
+  have hKpos := hu.covKernel_self_pos
   have hcorr := continuous_norm_corr hg hKpos
   have h1θ (z w : ℂ) : ‖corr u z w‖ ≤ 1 := norm_corr_le_one hg.summable z w
   obtain ⟨C₁, -, H1⟩ := integral_norm_corr_le Cd C c ε
@@ -585,8 +584,7 @@ theorem tendstoInDistribution_integral_zeroMeasure {φ : ℂ → ℝ} {μ : Meas
     rw [abs_mul, abs_of_nonneg h0]
     exact mul_le_mul_of_nonneg_left (hM z) h0
   have hC' (i : ι) := (hu i).isGAFSystem (hφ.scaled (hL i))
-  have hKpos (i : ι) (z : ℂ) : 0 < (covKernel (u i) z z).re :=
-    (mul_pos (inv_pos.2 hC) (Real.exp_pos _)).trans_le ((hu i).le_diag z)
+  have hKpos (i : ι) := (hu i).covKernel_self_pos
   choose F hFm hF using fun i ↦ exists_measurable_gaf (hC' i) (ha i)
   set G : ∀ i, Ω i → ℂ → ℂ := fun i ω z ↦ F i ω z / (√(covKernel (u i) z z).re : ℂ) with hGdef
   have hGm (i : ι) : Measurable (Function.uncurry (G i)) := by

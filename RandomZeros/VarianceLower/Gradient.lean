@@ -146,7 +146,7 @@ theorem exists_gradient_bound (ν : Measure ℂ) {a : ℂ → ℝ} {R₀ M Ck : 
       r ^ 2 * (a z - a w) ^ 2 ≤
         dist z w ^ 2 *
           (Ck * ((r ^ 2)⁻¹ * (∫ ζ in ball z (r / 2), a ζ ^ 2) + M ^ 2 * r ^ (2 * k)))) :
-    ∃ A : ℂ → ℝ, Measurable A ∧ (∀ z, 0 ≤ A z) ∧
+    ∃ A : ℂ → ℝ, Measurable A ∧
       (∀ z w, dist z w < massRadius ν z / 4 → |a z - a w| ≤ A z * dist z w) ∧
       (Integrable fun z ↦ A z ^ 2 * massRadius ν z ^ 4) ∧
       ∫ z, A z ^ 2 * massRadius ν z ^ 4 ≤
@@ -171,7 +171,6 @@ theorem exists_gradient_bound (ν : Measure ℂ) {a : ℂ → ℝ} {R₀ M Ck : 
     refine Measurable.indicator (Measurable.sqrt ?_) measurableSet_closedBall
     exact (measurable_const.mul (h1.pow_const 2).inv).mul
       (((h1.pow_const 2).inv.mul hIm.measurable).add (measurable_const.mul (h1.pow_const _)))
-  have hA0 (z : ℂ) : 0 ≤ A z := indicator_nonneg (fun _ _ ↦ Real.sqrt_nonneg _) _
   have hlip (z w : ℂ) (hzw : dist z w < ρ z / 4) : |a z - a w| ≤ A z * dist z w := by
     by_cases hz : z ∈ B
     · rw [show A z = √(G z) from indicator_of_mem hz _]
@@ -219,7 +218,7 @@ theorem exists_gradient_bound (ν : Measure ℂ) {a : ℂ → ℝ} {R₀ M Ck : 
     (hρc.pow _).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
   have hIint : ∫ z in B, I z ≤ Real.pi * ∫ z, a z ^ 2 * ρ z ^ 2 :=
     setIntegral_half_disc_le ν hρc hρ0 hac ha2i haρ haR hρ1
-  refine ⟨A, hAm, hA0, hlip, ?_, ?_⟩
+  refine ⟨A, hAm, hlip, ?_, ?_⟩
   · rw [hAρ, integrable_indicator_iff measurableSet_closedBall]
     exact (hIi.const_mul _).add (hPi.const_mul _)
   rw [hAρ, integral_indicator measurableSet_closedBall,

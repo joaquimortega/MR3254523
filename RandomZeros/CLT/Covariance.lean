@@ -38,23 +38,6 @@ theorem abs_covariance_le_integral_sq {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   rw [abs_le]
   constructor <;> linarith
 
-/-- The covariance matrix of a normalized Gaussian pair is positive semidefinite. -/
-theorem posSemidef_two {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
-    (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := by
-  have h0 : 0 ≤ 1 - ‖θ‖ ^ 2 := by
-    nlinarith [norm_nonneg θ]
-  have e : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ) =
-      !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)] * !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)]ᴴ := by
-    have h1 : conj θ * θ + (√(1 - ‖θ‖ ^ 2) : ℂ) * (√(1 - ‖θ‖ ^ 2) : ℂ) = 1 := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt h0, Complex.conj_mul']
-      push_cast
-      ring
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply, h1]
-  rw [e]
-  exact Matrix.posSemidef_self_mul_conjTranspose _
-
 /-- The determinant of the covariance matrix of a normalized Gaussian pair. -/
 private lemma det_two (θ : ℂ) :
     (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).det = ((1 - ‖θ‖ ^ 2 : ℝ) : ℂ) := by

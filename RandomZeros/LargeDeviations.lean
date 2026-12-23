@@ -426,8 +426,7 @@ theorem measure_forall_le_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoub
   have hC : 0 < C := by linarith [hu.one_le]
   obtain ⟨S, hSsub, hScard, hSsum⟩ := hpts L hLL u hu
   have hsys := hu.isGAFSystem (hφ.scaled hL0)
-  have hK : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by positivity) (hu.le_diag z)
+  have hK := hu.covKernel_self_pos
   set η : ℝ := √C * Real.exp (-(δ * L)) with hη
   have hη0 : 0 ≤ η := by positivity
   have hlaw := hasLaw_normGaf hsys ha (fun i : S ↦ (i : ℂ))
@@ -695,8 +694,7 @@ theorem measure_abs_integral_zeroMeasure_sub_gt_le {φ : ℂ → ℝ} {μ : Meas
   refine ⟨c', L₀, hc', hL₀, fun L hL u hu Ω _ P a ha ↦ ?_⟩
   have hL0 : 0 < L := hL₀.trans_le hL
   have hsys := hu.isGAFSystem (hφ.scaled hL0)
-  have hK : 0 < (covKernel u 0 0).re :=
-    lt_of_lt_of_le (by have := hu.one_le; positivity) (hu.le_diag 0)
+  have hK := hu.covKernel_self_pos 0
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hweak : ∫ z, φ z * Δ ψ z = ∫ z, ψ z ∂μ :=
     hφ.weight.integral_mul_laplacian ψ hψ hψc (subset_univ _)
@@ -844,8 +842,7 @@ theorem measure_abs_zeroMeasure_sub_gt_le {φ : ℂ → ℝ} {μ : Measure ℂ}
   have hLL2 : L₂ ≤ L := (le_max_right _ _).trans ((le_max_right _ _).trans hL)
   have hL0 : 0 < L := hL₁.trans_le hLL1
   have hsys := hu.isGAFSystem (hφ.scaled hL0)
-  have hK : 0 < (covKernel u 0 0).re :=
-    lt_of_lt_of_le (by have := hu.one_le; positivity) (hu.le_diag 0)
+  have hK := hu.covKernel_self_pos 0
   set E : (ℂ → ℝ) → Set Ω := fun ψ ↦
     {ω | δ / 2 < |linStat (gaf u a ω) L ψ - (2 * Real.pi)⁻¹ * ∫ z, ψ z ∂μ|} with hE
   have hexp : ∀ c' : ℝ, c₀ ≤ c' →

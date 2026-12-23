@@ -45,6 +45,16 @@ theorem stdComplexGaussian_eq : stdComplexGaussian = properComplexGaussianScalar
   rw [properComplexGaussianScalar_eq_withDensity, stdComplexGaussian]
   simp_rw [div_eq_inv_mul]
 
+/-- The standard complex Gaussian is a probability measure. -/
+instance isProbabilityMeasure_stdComplexGaussian : IsProbabilityMeasure stdComplexGaussian := by
+  rw [stdComplexGaussian_eq]
+  infer_instance
+
+/-- A standard complex Gaussian is almost surely not zero. -/
+theorem ae_ne_zero_stdComplexGaussian : ∀ᵐ x ∂stdComplexGaussian, x ≠ 0 := by
+  rw [stdComplexGaussian_eq]
+  exact ae_iff.2 (by simp)
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
 
 /-- A space which carries a sequence of independent Gaussians is a probability space. -/

@@ -223,8 +223,7 @@ theorem maximum_tail (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' : ℝ, 0 < c' ∧
   have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hsys := hu.isGAFSystem hφ
-  have hK : ∀ z, 0 < (covKernel u z z).re := fun z ↦
-    lt_of_lt_of_le (by have := hu.one_le; positivity) (hu.le_diag z)
+  have hK := hu.covKernel_self_pos
   obtain ⟨F, hF, hFae⟩ := exists_measurable_gaf hsys ha
   set D := rhoBall μ z₀ 3
   set ν := (sigmaMeasure μ).restrict D

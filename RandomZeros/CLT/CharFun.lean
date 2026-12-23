@@ -501,7 +501,7 @@ theorem integral_apply_mul_residual (hΞm : Measurable (Function.uncurry Ξ)) (t
     intro s
     have h1 : Measurable[MeasurableSpace.comap X MeasurableSpace.pi] X := comap_measurable X
     exact (hh.continuous.measurable.comp ((measurable_pi_apply s).comp h1)).mul_const _
-  have hae := integral_ae_eq_condExp h𝒢le hgm hgi hg𝒢
+  have hae := integral_ae_eq_condExp h𝒢le hgi hg𝒢
   set Z' := P[fun ω ↦ ∫ s, g ω s ∂ν | MeasurableSpace.comap X MeasurableSpace.pi]
   have hZ'm : Measurable[MeasurableSpace.comap X MeasurableSpace.pi] Z' :=
     stronglyMeasurable_condExp.measurable

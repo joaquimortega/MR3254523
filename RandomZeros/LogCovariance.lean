@@ -62,16 +62,9 @@ theorem dilog_bounds {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : t ≤ dilog t ∧
       nlinarith [Real.pi_lt_d2, Real.pi_pos]
     nlinarith
 
-/-- The standard complex Gaussian is a probability measure. -/
-private instance : IsProbabilityMeasure stdComplexGaussian := by
-  rw [stdComplexGaussian_eq]
-  infer_instance
-
 /-- A standard complex Gaussian is almost surely not zero. -/
-private theorem ae_norm_pos : ∀ᵐ z : ℂ ∂stdComplexGaussian, 0 < ‖z‖ := by
-  have h : stdComplexGaussian ≪ volume := withDensity_absolutelyContinuous _ _
-  filter_upwards [h.ae_le (Measure.ae_ne volume (0 : ℂ))] with z hz
-  exact norm_pos_iff.2 hz
+private theorem ae_norm_pos : ∀ᵐ z : ℂ ∂stdComplexGaussian, 0 < ‖z‖ :=
+  ae_ne_zero_stdComplexGaussian.mono fun _ ↦ norm_pos_iff.2
 
 /-- `|z|^r` is integrable against the standard complex Gaussian if `r > -2`. -/
 private theorem integrable_norm_rpow {r : ℝ} (hr : -2 < r) :
@@ -601,6 +594,24 @@ private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
   · have h := integral_exp_neg_pair hθ le_rfl hv.le
     simpa only [zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero, sub_zero] using h
 
+/-- The covariance matrix of a normalized Gaussian pair is positive semidefinite. -/
+theorem posSemidef_two {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
+    (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := by
+  have h0 : 0 ≤ 1 - ‖θ‖ ^ 2 := by
+    nlinarith [norm_nonneg θ]
+  have e : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)] *
+        !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)].conjTranspose := by
+    have h1 : conj θ * θ + (√(1 - ‖θ‖ ^ 2) : ℂ) * (√(1 - ‖θ‖ ^ 2) : ℂ) = 1 := by
+      rw [← Complex.ofReal_mul, Real.mul_self_sqrt h0, Complex.conj_mul']
+      push_cast
+      ring
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply, h1]
+  rw [e]
+  exact Matrix.posSemidef_self_mul_conjTranspose _
+
 /-- If `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then
 `Cov(log |ξ|, log |η|) = Li₂(|θ|²) / 4`. -/
 theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
@@ -618,8 +629,7 @@ theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
       ring
     ext i j
     fin_cases i <;> fin_cases j <;> simp [hL, Matrix.mul_apply, Fin.sum_univ_two, h1]
-  have hpsd : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef :=
-    hLL ▸ Matrix.posSemidef_self_mul_conjTranspose L
+  have hpsd := posSemidef_two hθ
   set Q := stdComplexGaussian.prod stdComplexGaussian with hQ
   set T : ℂ × ℂ → Fin 2 → ℂ := fun p ↦ ![p.1, conj θ * p.1 + (s : ℂ) * p.2] with hT
   have hTm : Measurable T := by

@@ -284,14 +284,12 @@ theorem le_variance_integral_zeroMeasure (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' 
   have hρB (z : ℂ) (hz : z ∈ B) : Cμ⁻¹ * L ^ (-γ') ≤ ρ z ∧ ρ z ≤ Cμ * L ^ (-γ) := Hμ L hL1 z hz
   have hρ1 (z : ℂ) (hz : z ∈ B) : ρ z ≤ 1 := (hρB z hz).2.trans (hL₀a L hL)
   have hg := hu.isGAFSystem hφL
-  have hCpos : 0 < C := one_pos.trans_le hu.one_le
-  have hKpos (z : ℂ) : 0 < (covKernel u z z).re :=
-    (mul_pos (inv_pos.2 hCpos) (Real.exp_pos _)).trans_le (hu.le_diag z)
+  have hKpos := hu.covKernel_self_pos
   -- the bound for the gradient
   have haρ : Integrable fun z ↦ a z ^ 2 * ρ z ^ 2 :=
     ((hac.pow 2).mul (hρc.pow 2)).integrable_of_hasCompactSupport
       (by rw [sq a]; exact hacs.mul_right.mul_right)
-  obtain ⟨A, hAm, hA0, hlip, hAi, hAint⟩ := exists_gradient_bound (scaled L μ) hρc hρ0 hac ha2i
+  obtain ⟨A, hAm, hlip, hAi, hAint⟩ := exists_gradient_bound (scaled L μ) hρc hρ0 hac ha2i
     haρ haR hρ1 hCk fun z w r hr hzw ↦ Htay a hasm M hM z w r hr hzw
   set X := ∫ z, a z ^ 2 * ρ z ^ 2
   have hX0 : 0 ≤ X := integral_nonneg fun z ↦ by positivity
@@ -301,7 +299,7 @@ theorem le_variance_integral_zeroMeasure (Cd : ℝ≥0) (C c ε : ℝ) : ∃ c' 
     hAint.trans ((add_le_add le_rfl hPint).trans_eq (by ring))
   -- the term `n` of the series
   have hterm : c₁ / (2 * n) * X ≤ ∫ z, ∫ w, a z * a w * ‖corr u z w‖ ^ (2 * n) := by
-    refine le_trans ?_ (Hterm _ _ hφL hμL u hu n hn1 a A hac hacs hAm hA0 hlip hAi)
+    refine le_trans ?_ (Hterm _ _ hφL hμL u hu n hn1 a A hac hacs hAm hlip hAi)
     have h1 : C₁ / n ^ 2 * (∫ z, A z ^ 2 * ρ z ^ 4) ≤
         C₁ * (Real.pi * Ck + 1) / n ^ 2 * X := by
       refine (mul_le_mul_of_nonneg_left hY (div_nonneg hC₁.le (sq_nonneg _))).trans_eq ?_
