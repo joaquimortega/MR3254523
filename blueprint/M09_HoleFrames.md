@@ -19,3 +19,8 @@ File `RandomZeros/HoleFrames.lean`. The paper assumes that `U` is a disc *contai
   `log P ≥ -log 2 - #S(2C₀L + log(#S+1) + C) ≥ -CL^{2+bβ}`. `τ = 2+bβ`. `zeroMeasure f U = 0` if `f ≠ 0` on `U` (for `U` not measurable: `zeroMeasure f U ≤ zeroMeasure f (closedBall 0 R) = 0`; work with `closedBall 0 R` from the start).
 * `theorem1_9b`: `S = {|pₙ| < C₁}`, `#S ≤ CL`, `τ = 2`. The frame of the hypothesis is made with *some* kernel, equal to `K L` by uniqueness.
 * Details for both: `tsum_measure_far_le` is applied with `r = C₁` (`n ∉ S` implies `|pₙ| ≥ C₁L^β ≥ C₁`); `encard_mem_ball_le` needs `ρ_L(0) ≤ C₁L^β`, true for `L` large; in the last estimate use `log(#S+1) ≤ CL` (not `≤ #S`, which would spoil the exponent). A compiled assembly of (a), up to the last numerical estimate: `scratch/rv4_hole.lean`.
+
+## Implementation notes
+* SIMPLIFICATION, `tsum_far_le_of_hasFastDecay`: no Cauchy–Schwarz and no bounded overlap. Each term with `C₁ ≤ |pₙ| < C₁'L^β` is bounded by itself (`lemma19a_pow` with radius `1/4`; the disc `D_L^{1/4}(pₙ)` lies outside `D^{R'}(0)` because `ρ_L` is 1-Lipschitz and `ρ_L(0) ≤ 1 ≤ |pₙ|`), and the number of such terms is polynomial in `L`. `corollary3` is not used.
+* `exists_nonvanishing`: the comparison of the radii is `sigmaMeasure_scaled_le` (`σ_{Nδμ} ≤ e^{NA}σ_{δμ}`), proved from `measure_rhoBall_bounds`.
+* "In Main": the two theorems are proved in `HoleFrames` (`exists_exp_neg_rpow_le_measure_hole`, `exists_exp_neg_sq_le_measure_hole`), through a common assembly `exists_le_measure_hole` with a threshold `T` for `|pₙ|` (`T = C₁L^β`, resp. `T = C₁`). `τ = 2 + qβ` with `q = 1/γ₀(Cd)`. For a set `U` that is not measurable, the zeros are removed from `toMeasurable volume U ∩ closedBall 0 R`.

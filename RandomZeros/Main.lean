@@ -661,8 +661,8 @@ theorem theorem1_9a (Cd : ℝ≥0) : ∃ τ : ℝ, 2 ≤ τ ∧
     ∃ C L₀ : ℝ, 0 < C ∧ 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L →
     ∀ u : ℕ → ℂ → ℂ, IsFockFrame (fun z ↦ L * φ z) (scaled L μ) u Cs →
     ∀ (Ω : Type v) [MeasurableSpace Ω] (P : Measure Ω) (a : ℕ → Ω → ℂ), IsGaussianSeq a P →
-      ENNReal.ofReal (Real.exp (-(C * L ^ τ))) ≤ P {ω | zeroMeasure (gaf u a ω) U = 0} := by
-  sorry
+      ENNReal.ofReal (Real.exp (-(C * L ^ τ))) ≤ P {ω | zeroMeasure (gaf u a ω) U = 0} :=
+  exists_exp_neg_rpow_le_measure_hole Cd
 
 /-- **Theorem 1.9 (b)**, lower bound: if the reproducing kernels have fast `L²` off-diagonal decay,
 then the exponent is `2`. -/
@@ -672,8 +672,8 @@ theorem theorem1_9b {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeigh
     ∃ C L₀ : ℝ, 0 < C ∧ 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L →
     ∀ u : ℕ → ℂ → ℂ, IsFockFrame (fun z ↦ L * φ z) (scaled L μ) u Cs →
     ∀ (Ω : Type v) [MeasurableSpace Ω] (P : Measure Ω) (a : ℕ → Ω → ℂ), IsGaussianSeq a P →
-      ENNReal.ofReal (Real.exp (-(C * L ^ 2))) ≤ P {ω | zeroMeasure (gaf u a ω) U = 0} := by
-  sorry
+      ENNReal.ofReal (Real.exp (-(C * L ^ 2))) ≤ P {ω | zeroMeasure (gaf u a ω) U = 0} :=
+  exists_exp_neg_sq_le_measure_hole hφ hK hfast Cs hUb
 
 /-- The hypothesis of the two following theorems holds for an explicit measure. -/
 theorem isDoublingWeight_rpow_div_two {α : ℝ} (hα : 0 < α) :
