@@ -35,11 +35,13 @@ namespace RandomZeros
 @[expose] noncomputable def dilog (t : ℝ) : ℝ :=
   ∑' n : ℕ, t ^ (n + 1) / ((n : ℝ) + 1) ^ 2
 
+/-- `∑_{n ≥ 1} 1 / n² = π² / 6`, with the summation index shifted. -/
 private theorem hasSum_inv_add_one_sq :
     HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
   have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
   simpa using h
 
+/-- The series of the dilogarithm converges on `[0, 1]`. -/
 theorem summable_dilog {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     Summable fun n : ℕ ↦ t ^ (n + 1) / ((n : ℝ) + 1) ^ 2 :=
   hasSum_inv_add_one_sq.summable.of_nonneg_of_le (fun n ↦ by positivity)
@@ -60,21 +62,25 @@ theorem dilog_bounds {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : t ≤ dilog t ∧
       nlinarith [Real.pi_lt_d2, Real.pi_pos]
     nlinarith
 
+/-- The standard complex Gaussian is a probability measure. -/
 private instance : IsProbabilityMeasure stdComplexGaussian := by
   rw [stdComplexGaussian_eq]
   infer_instance
 
+/-- A standard complex Gaussian is almost surely not zero. -/
 private theorem ae_norm_pos : ∀ᵐ z : ℂ ∂stdComplexGaussian, 0 < ‖z‖ := by
   have h : stdComplexGaussian ≪ volume := withDensity_absolutelyContinuous _ _
   filter_upwards [h.ae_le (Measure.ae_ne volume (0 : ℂ))] with z hz
   exact norm_pos_iff.2 hz
 
+/-- `|z|^r` is integrable against the standard complex Gaussian if `r > -2`. -/
 private theorem integrable_norm_rpow {r : ℝ} (hr : -2 < r) :
     Integrable (fun z : ℂ ↦ ‖z‖ ^ r) stdComplexGaussian := by
   refine .of_integral_ne_zero ?_
   rw [stdComplexGaussian_eq, integral_norm_rpow_properComplexGaussianScalar hr]
   exact (Real.Gamma_pos_of_pos (by linarith)).ne'
 
+/-- `|log r| ≤ (r^a + r^{-a}) / a` for `a > 0`. -/
 private theorem abs_log_le_rpow {r a : ℝ} (hr : 0 ≤ r) (ha : 0 < a) :
     |Real.log r| ≤ (r ^ a + r ^ (-a)) / a := by
   have h1 := Real.log_le_rpow_div hr ha
@@ -85,6 +91,7 @@ private theorem abs_log_le_rpow {r a : ℝ} (hr : 0 ≤ r) (ha : 0 < a) :
   rw [add_div, abs_le]
   constructor <;> linarith
 
+/-- `log |z|` belongs to every `Lᵖ`, `p < ∞`, of the standard complex Gaussian. -/
 theorem memLp_log_norm_stdComplexGaussian (p : ℝ≥0∞) (hp : p ≠ ∞) :
     MemLp (fun z : ℂ ↦ Real.log ‖z‖) p stdComplexGaussian := by
   have hm : AEStronglyMeasurable (fun z : ℂ ↦ Real.log ‖z‖) stdComplexGaussian :=
@@ -109,6 +116,8 @@ theorem memLp_log_norm_stdComplexGaussian (p : ℝ≥0∞) (hp : p ≠ ∞) :
   · rw [Real.norm_eq_abs, Pi.add_apply, inv_mul_eq_div]
     exact abs_log_le_rpow (norm_nonneg z) ha0
 
+/-- `E log |z| = -γ / 2` for a standard complex Gaussian `z`: the derivative at `0` of
+`E |z|^s = Γ(1 + s/2)`. -/
 theorem integral_log_norm_stdComplexGaussian :
     ∫ z, Real.log ‖z‖ ∂stdComplexGaussian = -Real.eulerMascheroniConstant / 2 := by
   set bound : ℂ → ℝ := fun z ↦
@@ -169,10 +178,12 @@ theorem integral_log_norm_stdComplexGaussian :
 private noncomputable def frul (r u : ℝ) : ℝ :=
   (Real.exp (-u) - Real.exp (-(u * r))) / u
 
+/-- Frullani's integrand is measurable. -/
 private theorem measurable_frul : Measurable (Function.uncurry frul) := by
   unfold frul Function.uncurry
   fun_prop
 
+/-- `(e^{-u} - e^{-ur}) / u = ∫₁^r e^{-us} ds`. -/
 private theorem frul_eq_intervalIntegral (r : ℝ) {u : ℝ} (hu : 0 < u) :
     frul r u = ∫ s in (1 : ℝ)..r, Real.exp (-(u * s)) := by
   have h (s : ℝ) : HasDerivAt (fun s ↦ -Real.exp (-(u * s)) / u) (Real.exp (-(u * s))) s := by
@@ -184,6 +195,7 @@ private theorem frul_eq_intervalIntegral (r : ℝ) {u : ℝ} (hu : 0 < u) :
     (Continuous.intervalIntegrable (by fun_prop) _ _), frul, mul_one]
   ring
 
+/-- Frullani's integrand is integrable on `(0, ∞)`. -/
 private theorem integrableOn_frul {r : ℝ} (hr : 0 < r) : IntegrableOn (frul r) (Ioi 0) := by
   have hm : 0 < min 1 r := lt_min one_pos hr
   have hb : IntegrableOn (fun u : ℝ ↦ Real.exp (-(min 1 r) * u) * |r - 1|) (Ioi 0) :=
@@ -196,6 +208,7 @@ private theorem integrableOn_frul {r : ℝ} (hr : 0 < r) : IntegrableOn (frul r)
     mul_comm]
   exact mul_le_mul_of_nonneg_left hs.1.le hu.le
 
+/-- Frullani's formula `∫₀^∞ (e^{-u} - e^{-ur}) / u du = log r`. -/
 private theorem integral_frul {r : ℝ} (hr : 0 < r) : ∫ u in Ioi 0, frul r u = Real.log r := by
   have hm : 0 < min 1 r := lt_min one_pos hr
   have hint : Integrable (Function.uncurry fun u s : ℝ ↦ Real.exp (-(u * s)))
@@ -223,6 +236,7 @@ private theorem integral_frul {r : ℝ} (hr : 0 < r) : ∫ u in Ioi 0, frul r u 
     rw [intervalIntegral.integral_congr h, integral_inv_of_pos one_pos hr, div_one]
   · exact hint.swap
 
+/-- Frullani's integrand has constant sign, so the integral of its modulus is `|log r|`. -/
 private theorem integral_abs_frul {r : ℝ} (hr : 0 < r) :
     ∫ u in Ioi 0, |frul r u| = |Real.log r| := by
   rcases le_total 1 r with h | h
@@ -315,6 +329,7 @@ private theorem integral_exp_neg_pair {θ : ℂ} (hθ : ‖θ‖ ≤ 1) {u v : �
 
 /-! ### The covariance -/
 
+/-- `∫₀^∞ uⁿ / (1 + u)^{n+2} du = 1 / (n + 1)`. -/
 private theorem integral_pow_div_Ioi (n : ℕ) :
     IntegrableOn (fun u : ℝ ↦ u ^ n / (1 + u) ^ (n + 2)) (Ioi 0) ∧
       ∫ u in Ioi (0 : ℝ), u ^ n / (1 + u) ^ (n + 2) = ((n : ℝ) + 1)⁻¹ := by
@@ -342,7 +357,8 @@ private theorem integral_pow_div_Ioi (n : ℕ) :
   rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd hpos hlim]
   simp [hg]
 
-/-- The double integral which gives the covariance. -/
+/-- The double integral which gives the covariance:
+`∫∫ (((1+u)(1+v) - uvt)⁻¹ - (1+u)⁻¹ (1+v)⁻¹) / (uv) du dv = Li₂(t)`. -/
 private theorem integral_covKernel_frul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     ∫ p : ℝ × ℝ, (((1 + p.1) * (1 + p.2) - p.1 * p.2 * t)⁻¹ - (1 + p.1)⁻¹ * (1 + p.2)⁻¹) /
         (p.1 * p.2) ∂(volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0)) = dilog t := by
@@ -397,142 +413,140 @@ private theorem integral_covKernel_frul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) 
   field_simp
   ring
 
-/-- The covariance of the logarithms of `|X|²` and `|Y|²`, in the model
-`X = x`, `Y = conj θ x + (1 - |θ|²)^{1/2} ζ`. -/
-private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1) {R S : ℂ × ℂ → ℝ}
-    (hR : R = fun p ↦ ‖p.1‖ ^ 2)
-    (hS : S = fun p ↦ ‖conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2‖ ^ 2)
-    (hRm : MeasurePreserving (fun p : ℂ × ℂ ↦ p.1)
-      (stdComplexGaussian.prod stdComplexGaussian) stdComplexGaussian)
-    (hSm : MeasurePreserving
-      (fun p : ℂ × ℂ ↦ conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2)
-      (stdComplexGaussian.prod stdComplexGaussian) stdComplexGaussian) :
-    ∫ p, Real.log (R p) * Real.log (S p) ∂stdComplexGaussian.prod stdComplexGaussian =
-      (∫ p, Real.log (R p) ∂stdComplexGaussian.prod stdComplexGaussian) *
-          (∫ p, Real.log (S p) ∂stdComplexGaussian.prod stdComplexGaussian) +
-        dilog (‖θ‖ ^ 2) := by
-  set P := stdComplexGaussian.prod stdComplexGaussian
-  set U : Measure ℝ := volume.restrict (Ioi 0) with hU
-  have ht : ‖θ‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg θ) hθ
-  have hRme : Measurable R := by rw [hR]; fun_prop
-  have hSme : Measurable S := by rw [hS]; fun_prop
-  have hRpos : ∀ᵐ p ∂P, 0 < R p := by
-    filter_upwards [hRm.quasiMeasurePreserving.ae ae_norm_pos] with p hp
-    rw [hR]; positivity
-  have hSpos : ∀ᵐ p ∂P, 0 < S p := by
-    filter_upwards [hSm.quasiMeasurePreserving.ae ae_norm_pos] with p hp
-    rw [hS]; positivity
-  have hsq (z : ℂ) : Real.log (‖z‖ ^ 2) = 2 * Real.log ‖z‖ := by
-    rw [Real.log_pow, Nat.cast_ofNat]
-  have hRL : MemLp (fun p ↦ Real.log (R p)) 2 P := by
-    simp only [hR, hsq]
-    exact ((memLp_log_norm_stdComplexGaussian 2 (by simp)).comp_measurePreserving hRm).const_mul 2
-  have hSL : MemLp (fun p ↦ Real.log (S p)) 2 P := by
-    simp only [hS, hsq]
-    exact ((memLp_log_norm_stdComplexGaussian 2 (by simp)).comp_measurePreserving hSm).const_mul 2
-  have hfm {T : ℂ × ℂ → ℝ} (hT : Measurable T) :
-      Measurable fun q : (ℂ × ℂ) × ℝ ↦ frul (T q.1) q.2 :=
+/-! ### The covariance of the logarithms of two positive random variables
+
+`R` and `S` are positive random variables with square integrable logarithms, and
+`E e^{-uR} = E e^{-uS} = (1 + u)⁻¹`. -/
+
+section Laplace
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {R S T : Ω → ℝ}
+
+/-- `exp(-uT)` is integrable for a positive random variable `T`. -/
+private theorem integrable_exp_neg_mul (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p) {u : ℝ}
+    (hu : 0 < u) : Integrable (fun p ↦ Real.exp (-(u * T p))) P := by
+  refine Integrable.of_bound (by fun_prop) 1 (hTp.mono fun p hp ↦ ?_)
+  rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
+  positivity
+
+/-- Frullani's integrand, composed with `T`, is integrable in both variables. -/
+private theorem integrable_frul_comp (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
+    (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P) :
+    Integrable (fun q : Ω × ℝ ↦ frul (T q.1) q.2) (P.prod (volume.restrict (Ioi 0))) := by
+  have hm : Measurable fun q : Ω × ℝ ↦ frul (T q.1) q.2 :=
     measurable_frul.comp ((hT.comp measurable_fst).prodMk measurable_snd)
-  -- one variable
-  have hone {T : ℂ × ℂ → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
-      (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P) :
-      Integrable (fun q : (ℂ × ℂ) × ℝ ↦ frul (T q.1) q.2) (P.prod U) := by
-    rw [integrable_prod_iff (hfm hT).aestronglyMeasurable]
-    refine ⟨hTp.mono fun p hp ↦ integrableOn_frul hp, ?_⟩
-    refine (hTL.integrable one_le_two).norm.congr (hTp.mono fun p hp ↦ ?_)
-    exact (integral_abs_frul hp).symm
-  -- the marginal expectations
-  have hE {T : ℂ × ℂ → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
-      (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P) {g : ℝ → ℝ}
-      (hg : ∀ u, 0 < u → ∫ p, frul (T p) u ∂P = g u) :
-      Integrable g U ∧ ∫ p, Real.log (T p) ∂P = ∫ u, g u ∂U := by
-    have hg' : (fun u ↦ ∫ p, frul (T p) u ∂P) =ᵐ[U] g := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu using hg u hu
-    refine ⟨(hone hT hTp hTL).integral_prod_right.congr hg', ?_⟩
-    rw [← integral_congr_ae hg', integral_integral_swap (f := fun u p ↦ frul (T p) u)
-      (hone hT hTp hTL).swap]
-    exact integral_congr_ae (hTp.mono fun p hp ↦ (integral_frul hp).symm)
-  set g : ℝ → ℝ := fun u ↦ (Real.exp (-u) - (1 + u)⁻¹) / u with hg
-  have hexp {T : ℂ × ℂ → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p) {u : ℝ}
-      (hu : 0 < u) : Integrable (fun p ↦ Real.exp (-(u * T p))) P := by
-    refine Integrable.of_bound (by fun_prop) 1 (hTp.mono fun p hp ↦ ?_)
+  rw [integrable_prod_iff hm.aestronglyMeasurable]
+  refine ⟨hTp.mono fun p hp ↦ integrableOn_frul hp, ?_⟩
+  refine (hTL.integrable one_le_two).norm.congr (hTp.mono fun p hp ↦ ?_)
+  exact (integral_abs_frul hp).symm
+
+/-- `E log T = ∫₀^∞ (E (e^{-u} - e^{-uT})) / u du`. -/
+private theorem integral_log_comp (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
+    (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P) :
+    ∫ p, Real.log (T p) ∂P = ∫ u in Ioi 0, ∫ p, frul (T p) u ∂P := by
+  rw [integral_integral_swap (f := fun u p ↦ frul (T p) u)
+    (integrable_frul_comp hT hTp hTL).swap]
+  exact integral_congr_ae (hTp.mono fun p hp ↦ (integral_frul hp).symm)
+
+/-- The expectation of Frullani's integrand when `E e^{-uT} = (1 + u)⁻¹`. -/
+private theorem integral_frul_of_laplace (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p) {u : ℝ}
+    (hu : 0 < u) (hL : ∫ p, Real.exp (-(u * T p)) ∂P = (1 + u)⁻¹) :
+    ∫ p, frul (T p) u ∂P = (Real.exp (-u) - (1 + u)⁻¹) / u := by
+  simp only [frul]
+  rw [integral_div, integral_sub (integrable_const _) (integrable_exp_neg_mul hT hTp hu), hL,
+    integral_const, probReal_univ, one_smul]
+
+/-- The expectation of the product of two Frullani integrands: the product of the expectations
+plus a term which involves the joint Laplace transform `L` of `R` and `S`. -/
+private theorem integral_frul_mul_frul (hR : Measurable R) (hS : Measurable S)
+    (hRp : ∀ᵐ p ∂P, 0 < R p) (hSp : ∀ᵐ p ∂P, 0 < S p) {u v L : ℝ} (hu : 0 < u) (hv : 0 < v)
+    (hRL : ∫ p, Real.exp (-(u * R p)) ∂P = (1 + u)⁻¹)
+    (hSL : ∫ p, Real.exp (-(v * S p)) ∂P = (1 + v)⁻¹)
+    (hL : ∫ p, Real.exp (-(u * R p)) * Real.exp (-(v * S p)) ∂P = L) :
+    ∫ p, frul (R p) u * frul (S p) v ∂P =
+      (Real.exp (-u) - (1 + u)⁻¹) / u * ((Real.exp (-v) - (1 + v)⁻¹) / v) +
+        (L - (1 + u)⁻¹ * (1 + v)⁻¹) / (u * v) := by
+  have i1 := (integrable_exp_neg_mul hS hSp hv).const_mul (Real.exp (-u))
+  have i2 := (integrable_exp_neg_mul hR hRp hu).const_mul (Real.exp (-v))
+  have i12 : Integrable (fun p ↦ Real.exp (-(u * R p)) * Real.exp (-(v * S p))) P := by
+    refine (integrable_exp_neg_mul hS hSp hv).bdd_mul (c := 1) (by fun_prop)
+      (hRp.mono fun p hp ↦ ?_)
     rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
     positivity
-  have hmarg {T : ℂ × ℂ → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p) {u : ℝ}
-      (hu : 0 < u) (hL : ∫ p, Real.exp (-(u * T p)) ∂P = (1 + u)⁻¹) :
-      ∫ p, frul (T p) u ∂P = g u := by
-    simp only [frul, hg]
-    rw [integral_div, integral_sub (integrable_const _) (hexp hT hTp hu), hL, integral_const,
-      probReal_univ, one_smul]
-  have hRlap {u : ℝ} (hu : 0 < u) : ∫ p, Real.exp (-(u * R p)) ∂P = (1 + u)⁻¹ := by
-    have h := integral_exp_neg_pair hθ hu.le le_rfl
-    simp only [zero_mul, neg_zero, Real.exp_zero, mul_one, add_zero, mul_zero, sub_zero] at h
-    rw [hR]; exact h
-  have hSlap {v : ℝ} (hv : 0 < v) : ∫ p, Real.exp (-(v * S p)) ∂P = (1 + v)⁻¹ := by
-    have h := integral_exp_neg_pair hθ le_rfl hv.le
-    simp only [zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero, sub_zero] at h
-    rw [hS]; exact h
-  obtain ⟨hgR, hER⟩ := hE hRme hRpos hRL fun u hu ↦ hmarg hRme hRpos hu (hRlap hu)
-  obtain ⟨-, hES⟩ := hE hSme hSpos hSL fun u hu ↦ hmarg hSme hSpos hu (hSlap hu)
+  have hexpand (p : Ω) : frul (R p) u * frul (S p) v = (Real.exp (-u) * Real.exp (-v) -
+      Real.exp (-u) * Real.exp (-(v * S p)) - Real.exp (-v) * Real.exp (-(u * R p)) +
+      Real.exp (-(u * R p)) * Real.exp (-(v * S p))) / (u * v) := by
+    simp only [frul]
+    field_simp
+    ring
+  have i0 : Integrable (fun _ : Ω ↦ Real.exp (-u) * Real.exp (-v)) P := integrable_const _
+  have i01 : Integrable (fun p ↦ Real.exp (-u) * Real.exp (-v) -
+      Real.exp (-u) * Real.exp (-(v * S p))) P := i0.sub i1
+  have i012 : Integrable (fun p ↦ Real.exp (-u) * Real.exp (-v) -
+      Real.exp (-u) * Real.exp (-(v * S p)) - Real.exp (-v) * Real.exp (-(u * R p))) P :=
+    i01.sub i2
+  simp only [hexpand]
+  rw [integral_div, integral_add i012 i12, integral_sub i01 i2, integral_sub i0 i1,
+    integral_const, probReal_univ, one_smul]
+  simp only [integral_const_mul]
+  rw [hRL, hSL, hL]
+  field_simp
+  ring
+
+/-- If moreover `E e^{-uR - vS} = ((1 + u)(1 + v) - uvt)⁻¹` with `0 ≤ t ≤ 1`, then
+`Cov(log R, log S) = Li₂(t)`. -/
+private theorem integral_log_mul_log_of_laplace (hR : Measurable R) (hS : Measurable S)
+    (hRp : ∀ᵐ p ∂P, 0 < R p) (hSp : ∀ᵐ p ∂P, 0 < S p)
+    (hRL : MemLp (fun p ↦ Real.log (R p)) 2 P) (hSL : MemLp (fun p ↦ Real.log (S p)) 2 P)
+    (hRlap : ∀ u, 0 < u → ∫ p, Real.exp (-(u * R p)) ∂P = (1 + u)⁻¹)
+    (hSlap : ∀ v, 0 < v → ∫ p, Real.exp (-(v * S p)) ∂P = (1 + v)⁻¹)
+    {t : ℝ} (t0 : 0 ≤ t) (t1 : t ≤ 1)
+    (hpair : ∀ u v, 0 < u → 0 < v → ∫ p, Real.exp (-(u * R p)) * Real.exp (-(v * S p)) ∂P =
+      ((1 + u) * (1 + v) - u * v * t)⁻¹) :
+    ∫ p, Real.log (R p) * Real.log (S p) ∂P =
+      (∫ p, Real.log (R p) ∂P) * (∫ p, Real.log (S p) ∂P) + dilog t := by
+  set U : Measure ℝ := volume.restrict (Ioi 0) with hU
+  set g : ℝ → ℝ := fun u ↦ (Real.exp (-u) - (1 + u)⁻¹) / u
+  -- the marginal expectations
+  have hE {T : Ω → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
+      (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P)
+      (hlap : ∀ u, 0 < u → ∫ p, Real.exp (-(u * T p)) ∂P = (1 + u)⁻¹) :
+      Integrable g U ∧ ∫ p, Real.log (T p) ∂P = ∫ u, g u ∂U := by
+    have hg' : (fun u ↦ ∫ p, frul (T p) u ∂P) =ᵐ[U] g := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      exact integral_frul_of_laplace hT hTp hu (hlap u hu)
+    exact ⟨(integrable_frul_comp hT hTp hTL).integral_prod_right.congr hg',
+      (integral_log_comp hT hTp hTL).trans (integral_congr_ae hg')⟩
+  obtain ⟨hgR, hER⟩ := hE hR hRp hRL hRlap
+  obtain ⟨-, hES⟩ := hE hS hSp hSL hSlap
+  have hgSR : ∫ u, g u ∂U = ∫ p, Real.log (R p) ∂P := hER.symm
   -- two variables
-  set H : ℂ × ℂ → ℝ × ℝ → ℝ := fun p q ↦ frul (R p) q.1 * frul (S p) q.2 with hH
+  set H : Ω → ℝ × ℝ → ℝ := fun p q ↦ frul (R p) q.1 * frul (S p) q.2 with hH
   have hHm : Measurable (Function.uncurry H) :=
-    (measurable_frul.comp ((hRme.comp measurable_fst).prodMk
+    (measurable_frul.comp ((hR.comp measurable_fst).prodMk
       (measurable_fst.comp measurable_snd))).mul
-    (measurable_frul.comp ((hSme.comp measurable_fst).prodMk
+    (measurable_frul.comp ((hS.comp measurable_fst).prodMk
       (measurable_snd.comp measurable_snd)))
   have hHi : Integrable (Function.uncurry H) (P.prod (U.prod U)) := by
     rw [integrable_prod_iff hHm.aestronglyMeasurable]
     constructor
-    · filter_upwards [hRpos, hSpos] with p h1 h2
+    · filter_upwards [hRp, hSp] with p h1 h2
       exact (integrableOn_frul h1).mul_prod (integrableOn_frul h2)
     · have h : Integrable (fun p ↦ |Real.log (R p)| * |Real.log (S p)|) P :=
         hRL.norm.integrable_mul hSL.norm
       refine h.congr ?_
-      filter_upwards [hRpos, hSpos] with p h1 h2
+      filter_upwards [hRp, hSp] with p h1 h2
       simp only [Function.uncurry, hH, norm_mul, Real.norm_eq_abs]
       rw [integral_prod_mul (fun u ↦ |frul (R p) u|) (fun v ↦ |frul (S p) v|),
         integral_abs_frul h1, integral_abs_frul h2]
   set c : ℝ × ℝ → ℝ := fun q ↦
-    (((1 + q.1) * (1 + q.2) - q.1 * q.2 * ‖θ‖ ^ 2)⁻¹ - (1 + q.1)⁻¹ * (1 + q.2)⁻¹) /
-      (q.1 * q.2) with hc
+    (((1 + q.1) * (1 + q.2) - q.1 * q.2 * t)⁻¹ - (1 + q.1)⁻¹ * (1 + q.2)⁻¹) /
+      (q.1 * q.2)
   have hval : (fun q ↦ ∫ p, H p q ∂P) =ᵐ[U.prod U] fun q ↦ g q.1 * g q.2 + c q := by
     rw [hU, Measure.prod_restrict]
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioi)]
       with q ⟨(hu : 0 < q.1), (hv : 0 < q.2)⟩
-    obtain ⟨u, v⟩ := q
-    dsimp only at hu hv ⊢
-    have hpair : ∫ p, Real.exp (-(u * R p)) * Real.exp (-(v * S p)) ∂P =
-        ((1 + u) * (1 + v) - u * v * ‖θ‖ ^ 2)⁻¹ := by
-      rw [hR, hS]
-      exact integral_exp_neg_pair hθ hu.le hv.le
-    have hi12 : Integrable (fun p ↦ Real.exp (-(u * R p)) * Real.exp (-(v * S p))) P := by
-      refine (hexp hSme hSpos hv).bdd_mul (c := 1) (by fun_prop) (hRpos.mono fun p hp ↦ ?_)
-      rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
-      positivity
-    have hexpand (p : ℂ × ℂ) : H p (u, v) = (Real.exp (-u) * Real.exp (-v) -
-        Real.exp (-u) * Real.exp (-(v * S p)) - Real.exp (-v) * Real.exp (-(u * R p)) +
-        Real.exp (-(u * R p)) * Real.exp (-(v * S p))) / (u * v) := by
-      simp only [hH, frul]
-      field_simp
-      ring
-    have i1 := (hexp hSme hSpos hv).const_mul (Real.exp (-u))
-    have i2 := (hexp hRme hRpos hu).const_mul (Real.exp (-v))
-    have i0 : Integrable (fun _ : ℂ × ℂ ↦ Real.exp (-u) * Real.exp (-v)) P := integrable_const _
-    have i01 : Integrable (fun p ↦ Real.exp (-u) * Real.exp (-v) -
-        Real.exp (-u) * Real.exp (-(v * S p))) P := i0.sub i1
-    have i012 : Integrable (fun p ↦ Real.exp (-u) * Real.exp (-v) -
-        Real.exp (-u) * Real.exp (-(v * S p)) - Real.exp (-v) * Real.exp (-(u * R p))) P :=
-      i01.sub i2
-    simp only [hexpand]
-    rw [integral_div, integral_add i012 hi12, integral_sub i01 i2, integral_sub i0 i1,
-      integral_const, probReal_univ, one_smul]
-    simp only [integral_const_mul]
-    rw [
-      hRlap hu, hSlap hv, hpair]
-    simp only [hg, hc]
-    field_simp
-    ring
+    exact integral_frul_mul_frul hR hS hRp hSp hu hv (hRlap _ hu) (hSlap _ hv) (hpair _ _ hu hv)
   have hHr : Integrable (fun q ↦ g q.1 * g q.2 + c q) (U.prod U) :=
     hHi.integral_prod_right.congr hval
   have hgg : Integrable (fun q : ℝ × ℝ ↦ g q.1 * g q.2) (U.prod U) := hgR.mul_prod hgR
@@ -541,7 +555,7 @@ private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1) {R S : �
     simp
   calc ∫ p, Real.log (R p) * Real.log (S p) ∂P = ∫ p, ∫ q, H p q ∂U.prod U ∂P := by
         refine integral_congr_ae ?_
-        filter_upwards [hRpos, hSpos] with p h1 h2
+        filter_upwards [hRp, hSp] with p h1 h2
         simp only [hH]
         rw [integral_prod_mul (fun u ↦ frul (R p) u) (fun v ↦ frul (S p) v), integral_frul h1,
           integral_frul h2]
@@ -549,11 +563,46 @@ private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1) {R S : �
     _ = (∫ u, g u ∂U) * (∫ u, g u ∂U) + ∫ q, c q ∂U.prod U := by
         rw [integral_congr_ae hval, integral_add hgg hci, integral_prod_mul g g]
     _ = _ := by
-        rw [← hER, hES, ← hER]
+        rw [hgSR]
+        nth_rewrite 2 [← hgSR]
+        rw [← hES]
         congr 1
-        exact integral_covKernel_frul (sq_nonneg _) ht
+        exact integral_covKernel_frul t0 t1
 
-/-- The covariance of the logarithms. -/
+end Laplace
+
+/-- `E log|X|² log|Y|² = E log|X|² E log|Y|² + Li₂(|θ|²)`, in the model `X = x`,
+`Y = conj θ x + (1 - |θ|²)^{1/2} ζ`. -/
+private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
+    (hRm : MeasurePreserving (fun p : ℂ × ℂ ↦ p.1)
+      (stdComplexGaussian.prod stdComplexGaussian) stdComplexGaussian)
+    (hSm : MeasurePreserving
+      (fun p : ℂ × ℂ ↦ conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2)
+      (stdComplexGaussian.prod stdComplexGaussian) stdComplexGaussian) :
+    ∫ p, Real.log (‖p.1‖ ^ 2) * Real.log (‖conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2‖ ^ 2)
+        ∂stdComplexGaussian.prod stdComplexGaussian =
+      (∫ p, Real.log (‖p.1‖ ^ 2) ∂stdComplexGaussian.prod stdComplexGaussian) *
+          (∫ p, Real.log (‖conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2‖ ^ 2)
+            ∂stdComplexGaussian.prod stdComplexGaussian) +
+        dilog (‖θ‖ ^ 2) := by
+  have hsq (z : ℂ) : Real.log (‖z‖ ^ 2) = 2 * Real.log ‖z‖ := by
+    rw [Real.log_pow, Nat.cast_ofNat]
+  refine integral_log_mul_log_of_laplace (by fun_prop) (by fun_prop)
+    ((hRm.quasiMeasurePreserving.ae ae_norm_pos).mono fun _ hp ↦ by positivity)
+    ((hSm.quasiMeasurePreserving.ae ae_norm_pos).mono fun _ hp ↦ by positivity)
+    ?_ ?_ (fun u hu ↦ ?_) (fun v hv ↦ ?_) (sq_nonneg _) (pow_le_one₀ (norm_nonneg θ) hθ)
+    fun u v hu hv ↦ integral_exp_neg_pair hθ hu.le hv.le
+  · simp only [hsq]
+    exact ((memLp_log_norm_stdComplexGaussian 2 (by simp)).comp_measurePreserving hRm).const_mul 2
+  · simp only [hsq]
+    exact ((memLp_log_norm_stdComplexGaussian 2 (by simp)).comp_measurePreserving hSm).const_mul 2
+  · have h := integral_exp_neg_pair hθ hu.le le_rfl
+    simpa only [zero_mul, neg_zero, Real.exp_zero, mul_one, add_zero, mul_zero, sub_zero] using h
+  · have h := integral_exp_neg_pair hθ le_rfl hv.le
+    simpa only [zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero, sub_zero] using h
+
+/-- If `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then
+`Cov(log |ξ|, log |η|) = Li₂(|θ|²) / 4`. -/
 theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
     {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
     (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
@@ -613,8 +662,8 @@ theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
     rw [Real.log_pow, Nat.cast_ofNat]
   have hL2 (i : Fin 2) : MemLp (fun p ↦ Real.log ‖T p i‖) 2 Q :=
     (memLp_log_norm_stdComplexGaussian 2 (by simp)).comp_measurePreserving (hmarg i)
-  have h := integral_log_mul_log hθ (R := fun p ↦ ‖p.1‖ ^ 2)
-    (S := fun p ↦ ‖conj θ * p.1 + (s : ℂ) * p.2‖ ^ 2) rfl rfl (hmarg 0) (hmarg 1)
+  have h := integral_log_mul_log hθ (hmarg 0) (hmarg 1)
+  rw [← hs] at h
   simp only [hsq] at h
   have e4 (p : ℂ × ℂ) : 2 * Real.log ‖p.1‖ * (2 * Real.log ‖conj θ * p.1 + (s : ℂ) * p.2‖) =
       4 * (Real.log ‖p.1‖ * Real.log ‖conj θ * p.1 + (s : ℂ) * p.2‖) := by ring

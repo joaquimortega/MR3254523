@@ -24,8 +24,12 @@ distributions of the sum are the proper complex Gaussian measures of covariance 
 
 ## Implementation notes
 
-The written proof (blueprint M04) is followed; the maximal inequality is the Lévy–Ottaviani
-inequality of Tau Ceti.
+Convergence: the partial sums are regarded as sums of independent variables with values in
+`C(closedBall 0 R, ℂ)`.  The second moment of the supremum of a block is bounded by the integral
+of the tail of `∑ |uₙ|²` over a larger disc, and the Lévy–Ottaviani inequality of Tau Ceti gives
+that the partial sums are almost surely Cauchy.  The finite-dimensional distributions are limits of
+those of the partial sums, by the continuity of the proper complex Gaussian measures in their
+covariance.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -36,12 +40,14 @@ public section
 
 namespace RandomZeros
 
+/-- The standard complex Gaussian of the statements is the one of Tau Ceti. -/
 theorem stdComplexGaussian_eq : stdComplexGaussian = properComplexGaussianScalar := by
   rw [properComplexGaussianScalar_eq_withDensity, stdComplexGaussian]
   simp_rw [div_eq_inv_mul]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
 
+/-- A space which carries a sequence of independent Gaussians is a probability space. -/
 theorem IsGaussianSeq.isProbabilityMeasure (ha : IsGaussianSeq a P) : IsProbabilityMeasure P :=
   ha.iIndepFun.isProbabilityMeasure
 
@@ -134,33 +140,203 @@ private theorem measure_exists_two_mul_lt_norm_sum_le {E : Type*} [NormedAddComm
   rw [ENNReal.toReal_ofNat]
   linarith
 
+/-- If `Y` is an independent sequence with `P(‖∑_{i ∈ t} Yᵢ‖ > s) ≤ τ m / s²` for all finite
+sets `t` of indices `≥ m`, where `τ → 0`, then for every `s > 0`, almost surely the partial sums
+of some tail of the series are bounded by `2 s`. -/
+private theorem ae_exists_forall_norm_sum_le {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {Y : ℕ → Ω → E}
+    (hind : iIndepFun Y P) (hY : ∀ i, Measurable (Y i)) {τ : ℕ → ℝ≥0∞}
+    (hτ : Tendsto τ atTop (𝓝 0))
+    (hcheb : ∀ (t : Finset ℕ) (m : ℕ) (s : ℝ), 0 < s → (∀ i ∈ t, m ≤ i) →
+      P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ τ m / ENNReal.ofReal (s ^ 2))
+    {s : ℝ} (hs : 0 < s) :
+    ∀ᵐ ω ∂P, ∃ m, ∀ k, ‖∑ i ∈ Finset.range k, Y (m + i) ω‖ ≤ 2 * s := by
+  have := hind.isProbabilityMeasure
+  set E' : ℕ → Set Ω := fun m ↦ {ω | ∃ k, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖}
+  set c : ℝ≥0∞ := (ENNReal.ofReal (s ^ 2))⁻¹ with hc
+  have hcfin : c ≠ ∞ := ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have hcτ : Tendsto (fun m ↦ c * τ m) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul hτ (Or.inr hcfin)
+  have hE : ∀ᶠ m in atTop, P (E' m) ≤ 2 * (c * τ m) := by
+    filter_upwards [hcτ.eventually_le_const (u := 2⁻¹) (by simp)] with m hmc
+    have hbd : ∀ (t : Finset ℕ), (∀ i ∈ t, m ≤ i) → P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ c * τ m := by
+      intro t ht
+      refine (hcheb t m s hs ht).trans_eq ?_
+      rw [hc, ENNReal.div_eq_inv_mul]
+    have hshift : ∀ (k n : ℕ) ω, ∑ i ∈ Finset.Ico k n, Y (m + i) ω =
+        ∑ i ∈ Finset.Ico (m + k) (m + n), Y i ω := fun k n ω ↦
+      by rw [Finset.sum_Ico_add (fun i ↦ Y i ω) k n m, add_comm k, add_comm n]
+    have hfin : ∀ n, P {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} ≤
+        2 * (c * τ m) := by
+      intro n
+      have hind' : iIndepFun (fun i ↦ Y (m + i)) P := hind.precomp (add_right_injective m)
+      refine (measure_exists_two_mul_lt_norm_sum_le hind' (fun i ↦ hY _) (n := n) hs.le
+        fun k _ ↦ ?_).trans ?_
+      · have hmeas : MeasurableSet {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s} :=
+          measurableSet_le (Finset.measurable_sum _ fun i _ ↦ hY _).norm measurable_const
+        have hcompl : P {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s}ᶜ ≤ 2⁻¹ := by
+          simp only [compl_ofPred, not_le, hshift]
+          refine (hbd _ fun i hi ↦ ?_).trans hmc
+          exact (Nat.le_add_right m k).trans (Finset.mem_Ico.1 hi).1
+        rw [prob_compl_eq_one_sub hmeas, tsub_le_iff_left] at hcompl
+        rw [← ENNReal.one_sub_inv_two, tsub_le_iff_right]
+        exact hcompl
+      · gcongr
+        have h := hbd (Finset.Ico (m + 0) (m + n)) fun i hi ↦
+          (Nat.le_add_right m 0).trans (Finset.mem_Ico.1 hi).1
+        simpa only [← hshift, ← Finset.range_eq_Ico] using h
+    have hU : E' m = ⋃ n, {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} := by
+      ext ω
+      simp only [E', mem_ofPred_eq, mem_iUnion]
+      exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩, fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩⟩
+    have hmono : Monotone fun n ↦
+        {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} :=
+      fun _ _ h _ ⟨k, hk, hk'⟩ ↦ ⟨k, hk.trans h, hk'⟩
+    rw [hU, hmono.measure_iUnion]
+    exact iSup_le hfin
+  have h0 : P (⋂ m, E' m) = 0 := by
+    refine le_antisymm ?_ zero_le
+    have h2 : Tendsto (fun m ↦ 2 * (c * τ m)) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul hcτ (a := 2) (Or.inr (by simp))
+    refine ge_of_tendsto h2 ?_
+    filter_upwards [hE] with m hm
+    exact (measure_mono (iInter_subset _ m)).trans hm
+  filter_upwards [compl_mem_ae_iff.2 h0] with ω hω
+  simpa only [E', mem_compl_iff, mem_iInter, mem_ofPred_eq, not_forall, not_exists,
+    not_lt] using hω
+
+/-- A series of independent variables whose blocks have second moments tending to zero is almost
+surely Cauchy: if `E ‖∑_{i ∈ t} Yᵢ‖² ≤ τ m` for all finite sets `t` of indices `≥ m`, where
+`τ → 0`, then almost surely the partial sums of `∑ Yᵢ` form a Cauchy sequence. -/
+private theorem ae_cauchySeq_sum_of_lintegral_norm_sq_le {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {Y : ℕ → Ω → E}
+    (hind : iIndepFun Y P) (hY : ∀ i, Measurable (Y i)) {τ : ℕ → ℝ≥0∞}
+    (hτ : Tendsto τ atTop (𝓝 0))
+    (hmom : ∀ (t : Finset ℕ) (m : ℕ), (∀ i ∈ t, m ≤ i) →
+      ∫⁻ ω, ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2) ∂P ≤ τ m) :
+    ∀ᵐ ω ∂P, CauchySeq fun N ↦ ∑ n ∈ Finset.range N, Y n ω := by
+  have hcheb : ∀ (t : Finset ℕ) (m : ℕ) (s : ℝ), 0 < s → (∀ i ∈ t, m ≤ i) →
+      P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ τ m / ENNReal.ofReal (s ^ 2) := by
+    intro t m s hs ht
+    have hf : Measurable fun ω ↦ ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2) :=
+      ((Finset.measurable_sum t fun i _ ↦ hY i).norm.pow_const 2).ennreal_ofReal
+    have hsub : {ω | s < ‖∑ i ∈ t, Y i ω‖} ⊆
+        {ω | ENNReal.ofReal (s ^ 2) ≤ ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2)} := fun ω hω ↦
+      ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hs.le (le_of_lt hω) 2)
+    refine (measure_mono hsub).trans ?_
+    refine (meas_ge_le_lintegral_div hf.aemeasurable ?_ ENNReal.ofReal_ne_top).trans ?_
+    · exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    · exact ENNReal.div_le_div_right (hmom t m ht) _
+  have hall : ∀ᵐ ω ∂P, ∀ q : ℕ, ∃ m, ∀ k,
+      ‖∑ i ∈ Finset.range k, Y (m + i) ω‖ ≤ 2 * (1 / ((q : ℝ) + 1)) :=
+    ae_all_iff.2 fun q ↦ ae_exists_forall_norm_sum_le hind hY hτ hcheb Nat.one_div_pos_of_nat
+  filter_upwards [hall] with ω hω
+  rw [Metric.cauchySeq_iff]
+  intro ε hε
+  obtain ⟨q, hq⟩ := exists_nat_one_div_lt (show 0 < ε / 4 by positivity)
+  obtain ⟨m, hmq⟩ := hω q
+  refine ⟨m, fun k hk l hl ↦ ?_⟩
+  have hb : ∀ k ≥ m, dist (∑ n ∈ Finset.range k, Y n ω) (∑ n ∈ Finset.range m, Y n ω) ≤
+      2 * (1 / ((q : ℝ) + 1)) := by
+    intro k hk
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [dist_eq_norm, Finset.sum_range_add, add_sub_cancel_left]
+    exact hmq j
+  have h1 := hb k hk
+  have h2 := hb l hl
+  have h3 := dist_triangle_right (∑ n ∈ Finset.range k, Y n ω)
+    (∑ n ∈ Finset.range l, Y n ω) (∑ n ∈ Finset.range m, Y n ω)
+  linarith
+
+/-- The integral over a disc of the tail `∑_{j ≥ m} |u_j|²` tends to zero as `m → ∞`. -/
+private theorem tendsto_setLIntegral_tail (hu : IsGAFSystem u) (r : ℝ) :
+    Tendsto (fun m ↦ ∫⁻ z in ball (0 : ℂ) r, ∑' j, ENNReal.ofReal (‖u (j + m) z‖ ^ 2))
+      atTop (𝓝 0) := by
+  obtain ⟨M, hM⟩ := hu.exists_bound r
+  have humeas : ∀ n, Measurable (u n) := fun n ↦ (hu.differentiable n).continuous.measurable
+  have hfin : ∀ z, ∑' j, ENNReal.ofReal (‖u j z‖ ^ 2) ≠ ∞ := fun z ↦
+    (hu.summable z).tsum_ofReal_ne_top
+  have h0 : (0 : ℝ≥0∞) = ∫⁻ _ in ball (0 : ℂ) r, 0 := by simp
+  rw [h0]
+  refine tendsto_lintegral_of_dominated_convergence (fun _ ↦ ENNReal.ofReal M)
+    (fun m ↦ Measurable.tsum fun j ↦ ((humeas _).norm.pow_const 2).ennreal_ofReal)
+    (fun m ↦ ?_) ?_ (.of_forall fun z ↦ ENNReal.tendsto_sum_nat_add _ (hfin z))
+  · refine (ae_restrict_iff' measurableSet_ball).2 (.of_forall fun z hz ↦ ?_)
+    refine ENNReal.tsum_le_of_sum_range_le fun N ↦ ?_
+    rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h := hM z (ball_subset_closedBall hz) ((Finset.range N).map (addRightEmbedding m))
+    rwa [Finset.sum_map] at h
+  · rw [setLIntegral_const]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+
+/-- The second moment of the supremum on `|z| ≤ R` of a block of the series: it is at most
+`π⁻¹` times the integral of the tail of `∑ |u_j|²` over `|z| < R + 1`. -/
+private theorem lintegral_norm_sq_block_le (hu : IsGAFSystem u) (ha : IsGaussianSeq a P)
+    (hm : ∀ n, Measurable (a n)) (R : ℝ) (g : ℕ → C(closedBall (0 : ℂ) R, ℂ))
+    (hg : ∀ n z, g n z = u n z) (t : Finset ℕ) (m : ℕ) (ht : ∀ i ∈ t, m ≤ i) :
+    ∫⁻ ω, ENNReal.ofReal (‖∑ i ∈ t, a i ω • g i‖ ^ 2) ∂P ≤ ENNReal.ofReal Real.pi⁻¹ *
+      ∫⁻ z in ball (0 : ℂ) (R + 1), ∑' j, ENNReal.ofReal (‖u (j + m) z‖ ^ 2) := by
+  have := ha.isProbabilityMeasure
+  have humeas : ∀ n, Measurable (u n) := fun n ↦ (hu.differentiable n).continuous.measurable
+  set D : Set ℂ := ball 0 (R + 1)
+  have hpt : ∀ ω, ENNReal.ofReal (‖∑ i ∈ t, a i ω • g i‖ ^ 2) ≤
+      ENNReal.ofReal Real.pi⁻¹ *
+        ∫⁻ z in D, ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2) := by
+    intro ω
+    set h : ℂ → ℂ := fun z ↦ ∑ i ∈ t, a i ω * u i z
+    have hhd : Differentiable ℂ h :=
+      Differentiable.fun_sum fun i _ ↦ (hu.differentiable i).const_mul _
+    set I := ∫⁻ z in D, ENNReal.ofReal (‖h z‖ ^ 2)
+    have hIfin : I ≠ ∞ :=
+      ((((hhd.continuous.norm.pow 2).continuousOn.integrableOn_compact
+        (isCompact_closedBall 0 (R + 1))).mono_set ball_subset_closedBall).lintegral_lt_top).ne
+    have hpt' : ∀ z : closedBall (0 : ℂ) R, ‖h z‖ ^ 2 ≤ Real.pi⁻¹ * I.toReal := by
+      intro z
+      have h1 := ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball (g := h) (a := (z : ℂ))
+        one_pos hhd.differentiableOn
+      have h2 : ball (z : ℂ) 1 ⊆ D := by
+        refine ball_subset_ball' ?_
+        rw [add_comm R]
+        gcongr
+        exact mem_closedBall.1 z.property
+      have h3 := ENNReal.toReal_mono hIfin (h1.trans (lintegral_mono_set h2))
+      rw [ENNReal.toReal_ofReal (by positivity), one_pow, mul_one] at h3
+      rwa [le_inv_mul_iff₀ Real.pi_pos]
+    have hsup : ‖∑ i ∈ t, a i ω • g i‖ ≤ √(Real.pi⁻¹ * I.toReal) := by
+      refine (ContinuousMap.norm_le _ (Real.sqrt_nonneg _)).2 fun z ↦ ?_
+      have happ : (∑ i ∈ t, a i ω • g i) z = h z := by simp [h, hg]
+      rw [happ]
+      exact Real.le_sqrt_of_sq_le (hpt' z)
+    refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) hsup 2)).trans_eq ?_
+    rw [Real.sq_sqrt (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_toReal hIfin]
+  refine (lintegral_mono hpt).trans ?_
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  gcongr
+  have hjm : Measurable (Function.uncurry fun ω z ↦
+      ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2)) := by
+    refine ((Finset.measurable_sum t fun i _ ↦ ?_).norm.pow_const 2).ennreal_ofReal
+    exact ((hm i).comp measurable_fst).mul ((humeas i).comp measurable_snd)
+  rw [lintegral_lintegral_swap hjm.aemeasurable]
+  refine lintegral_mono fun z ↦ ?_
+  rw [lintegral_norm_sq_sum ha hm, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  have hinj : Set.InjOn (fun i ↦ i - m) t := fun i hi j hj h ↦ by
+    have h1 := ht i hi
+    have h2 := ht j hj
+    simp only at h
+    omega
+  have h := sum_le_tsum (f := fun j ↦ ENNReal.ofReal (‖u (j + m) z‖ ^ 2))
+    (t.image fun i ↦ i - m)
+  rw [Finset.sum_image hinj] at h
+  refine le_trans (Finset.sum_le_sum fun i hi ↦ ?_) h
+  rw [Nat.sub_add_cancel (ht i hi)]
+
 /-- Almost surely the partial sums are uniformly Cauchy on every closed disc. -/
 private theorem ae_uniformCauchySeqOn (hu : IsGAFSystem u) (ha : IsGaussianSeq a P)
     (hm : ∀ n, Measurable (a n)) (R : ℝ) :
     ∀ᵐ ω ∂P, UniformCauchySeqOn (fun (N : ℕ) z ↦ ∑ n ∈ Finset.range N, a n ω * u n z)
       atTop (closedBall 0 R) := by
-  have := ha.isProbabilityMeasure
-  set D : Set ℂ := ball 0 (R + 1)
-  obtain ⟨M, hM⟩ := hu.exists_bound (R + 1)
-  set τ : ℕ → ℝ≥0∞ := fun m ↦ ∫⁻ z in D, ∑' j, ENNReal.ofReal (‖u (j + m) z‖ ^ 2)
-  have humeas : ∀ n, Measurable (u n) := fun n ↦ (hu.differentiable n).continuous.measurable
-  have hτ0 : Tendsto τ atTop (𝓝 0) := by
-    have hfin : ∀ z, ∑' j, ENNReal.ofReal (‖u j z‖ ^ 2) ≠ ∞ := fun z ↦
-      (hu.summable z).tsum_ofReal_ne_top
-    have h0 : (0 : ℝ≥0∞) = ∫⁻ _ in D, 0 := by simp
-    rw [h0]
-    refine tendsto_lintegral_of_dominated_convergence (fun _ ↦ ENNReal.ofReal M)
-      (fun m ↦ Measurable.tsum fun j ↦ ((humeas _).norm.pow_const 2).ennreal_ofReal)
-      (fun m ↦ ?_) ?_ (.of_forall fun z ↦ ENNReal.tendsto_sum_nat_add _ (hfin z))
-    · refine (ae_restrict_iff' measurableSet_ball).2 (.of_forall fun z hz ↦ ?_)
-      refine ENNReal.tsum_le_of_sum_range_le fun N ↦ ?_
-      rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h := hM z (ball_subset_closedBall hz)
-        ((Finset.range N).map (addRightEmbedding m))
-      rwa [Finset.sum_map] at h
-    · rw [setLIntegral_const]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
   -- the partial sums as variables with values in `C(closedBall 0 R, ℂ)`
   let K := closedBall (0 : ℂ) R
   have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall 0 R)
@@ -170,159 +346,22 @@ private theorem ae_uniformCauchySeqOn (hu : IsGAFSystem u) (ha : IsGaussianSeq a
     ⟨fun z ↦ u n z, (hu.differentiable n).continuous.comp continuous_subtypeVal⟩
   have hgm : ∀ n, Measurable fun c : ℂ ↦ c • g n := fun n ↦
     (continuous_id.smul continuous_const).measurable
-  set Y : ℕ → Ω → C(K, ℂ) := fun n ω ↦ a n ω • g n with hY
-  have hYm : ∀ n, Measurable (Y n) := fun n ↦ (hgm n).comp (hm n)
-  have hYi : iIndepFun Y P := ha.iIndepFun.comp (fun n c ↦ c • g n) hgm
-  have happ : ∀ (t : Finset ℕ) ω (z : K), (∑ i ∈ t, Y i ω) z = ∑ i ∈ t, a i ω * u i z :=
-    fun t ω z ↦ by simp [hY, g]
-  -- second moment of a block
-  have hmom : ∀ (t : Finset ℕ) (m : ℕ), (∀ i ∈ t, m ≤ i) →
-      ∫⁻ ω, ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2) ∂P ≤ ENNReal.ofReal Real.pi⁻¹ * τ m := by
-    intro t m ht
-    have hpt : ∀ ω, ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2) ≤
-        ENNReal.ofReal Real.pi⁻¹ *
-          ∫⁻ z in D, ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2) := by
-      intro ω
-      set h : ℂ → ℂ := fun z ↦ ∑ i ∈ t, a i ω * u i z
-      have hhd : Differentiable ℂ h :=
-        Differentiable.fun_sum fun i _ ↦ (hu.differentiable i).const_mul _
-      set I := ∫⁻ z in D, ENNReal.ofReal (‖h z‖ ^ 2)
-      have hIfin : I ≠ ∞ :=
-        ((((hhd.continuous.norm.pow 2).continuousOn.integrableOn_compact
-          (isCompact_closedBall 0 (R + 1))).mono_set ball_subset_closedBall).lintegral_lt_top).ne
-      have hpt' : ∀ z : K, ‖h z‖ ^ 2 ≤ Real.pi⁻¹ * I.toReal := by
-        intro z
-        have h1 := ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball (g := h) (a := (z : ℂ))
-          one_pos hhd.differentiableOn
-        have h2 : ball (z : ℂ) 1 ⊆ D := by
-          refine ball_subset_ball' ?_
-          rw [add_comm R]
-          gcongr
-          exact mem_closedBall.1 z.property
-        have h3 := ENNReal.toReal_mono hIfin (h1.trans (lintegral_mono_set h2))
-        rw [ENNReal.toReal_ofReal (by positivity), one_pow, mul_one] at h3
-        rwa [le_inv_mul_iff₀ Real.pi_pos]
-      have hsup : ‖∑ i ∈ t, Y i ω‖ ≤ √(Real.pi⁻¹ * I.toReal) := by
-        refine (ContinuousMap.norm_le _ (Real.sqrt_nonneg _)).2 fun z ↦ ?_
-        rw [happ]
-        exact Real.le_sqrt_of_sq_le (hpt' z)
-      refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) hsup 2)).trans_eq ?_
-      rw [Real.sq_sqrt (by positivity), ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_toReal hIfin]
-    refine (lintegral_mono hpt).trans ?_
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    gcongr
-    have hjm : Measurable (Function.uncurry fun ω z ↦
-        ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2)) := by
-      refine ((Finset.measurable_sum t fun i _ ↦ ?_).norm.pow_const 2).ennreal_ofReal
-      exact ((hm i).comp measurable_fst).mul ((humeas i).comp measurable_snd)
-    rw [lintegral_lintegral_swap hjm.aemeasurable]
-    refine lintegral_mono fun z ↦ ?_
-    rw [lintegral_norm_sq_sum ha hm, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-    have hinj : Set.InjOn (fun i ↦ i - m) t := fun i hi j hj h ↦ by
-      have h1 := ht i hi
-      have h2 := ht j hj
-      simp only at h
-      omega
-    have h := sum_le_tsum (f := fun j ↦ ENNReal.ofReal (‖u (j + m) z‖ ^ 2))
-      (t.image fun i ↦ i - m)
-    rw [Finset.sum_image hinj] at h
-    refine le_trans (Finset.sum_le_sum fun i hi ↦ ?_) h
-    rw [Nat.sub_add_cancel (ht i hi)]
-  have hcheb : ∀ (t : Finset ℕ) (m : ℕ) (s : ℝ), 0 < s → (∀ i ∈ t, m ≤ i) →
-      P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤
-        ENNReal.ofReal Real.pi⁻¹ * τ m / ENNReal.ofReal (s ^ 2) := by
-    intro t m s hs ht
-    have hf : Measurable fun ω ↦ ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2) :=
-      ((Finset.measurable_sum t fun i _ ↦ hYm i).norm.pow_const 2).ennreal_ofReal
-    have hsub : {ω | s < ‖∑ i ∈ t, Y i ω‖} ⊆
-        {ω | ENNReal.ofReal (s ^ 2) ≤ ENNReal.ofReal (‖∑ i ∈ t, Y i ω‖ ^ 2)} := fun ω hω ↦
-      ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hs.le (le_of_lt hω) 2)
-    refine (measure_mono hsub).trans ?_
-    refine (meas_ge_le_lintegral_div hf.aemeasurable ?_ ENNReal.ofReal_ne_top).trans ?_
-    · exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    · exact ENNReal.div_le_div_right (hmom t m ht) _
-  -- the tail of the series is small with large probability
-  have htail : ∀ s : ℝ, 0 < s → ∀ᵐ ω ∂P, ∃ m, ∀ k,
-      ‖∑ i ∈ Finset.range k, Y (m + i) ω‖ ≤ 2 * s := by
-    intro s hs
-    set E : ℕ → Set Ω := fun m ↦ {ω | ∃ k, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖}
-    set c : ℝ≥0∞ := ENNReal.ofReal Real.pi⁻¹ / ENNReal.ofReal (s ^ 2) with hc
-    have hcfin : c ≠ ∞ :=
-      ENNReal.div_ne_top ENNReal.ofReal_ne_top (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    have hcτ : Tendsto (fun m ↦ c * τ m) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul hτ0 (Or.inr hcfin)
-    have hE : ∀ᶠ m in atTop, P (E m) ≤ 2 * (c * τ m) := by
-      filter_upwards [hcτ.eventually_le_const (u := 2⁻¹) (by simp)] with m hmc
-      have hbd : ∀ (t : Finset ℕ), (∀ i ∈ t, m ≤ i) → P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ c * τ m := by
-        intro t ht
-        refine (hcheb t m s hs ht).trans_eq ?_
-        rw [hc, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_assoc]
-      have hshift : ∀ (k n : ℕ) ω, ∑ i ∈ Finset.Ico k n, Y (m + i) ω =
-          ∑ i ∈ Finset.Ico (m + k) (m + n), Y i ω := fun k n ω ↦
-        by rw [Finset.sum_Ico_add (fun i ↦ Y i ω) k n m, add_comm k, add_comm n]
-      have hfin : ∀ n, P {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} ≤
-          2 * (c * τ m) := by
-        intro n
-        have hind : iIndepFun (fun i ↦ Y (m + i)) P := hYi.precomp (add_right_injective m)
-        refine (measure_exists_two_mul_lt_norm_sum_le hind (fun i ↦ hYm _) (n := n) hs.le
-          fun k _ ↦ ?_).trans ?_
-        · have hmeas : MeasurableSet {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s} :=
-            measurableSet_le (Finset.measurable_sum _ fun i _ ↦ hYm _).norm measurable_const
-          have hcompl : P {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s}ᶜ ≤ 2⁻¹ := by
-            simp only [compl_ofPred, not_le, hshift]
-            refine (hbd _ fun i hi ↦ ?_).trans hmc
-            exact (Nat.le_add_right m k).trans (Finset.mem_Ico.1 hi).1
-          rw [prob_compl_eq_one_sub hmeas, tsub_le_iff_left] at hcompl
-          rw [← ENNReal.one_sub_inv_two, tsub_le_iff_right]
-          exact hcompl
-        · gcongr
-          have h := hbd (Finset.Ico (m + 0) (m + n)) fun i hi ↦
-            (Nat.le_add_right m 0).trans (Finset.mem_Ico.1 hi).1
-          simpa only [← hshift, ← Finset.range_eq_Ico] using h
-      have hU : E m = ⋃ n, {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} := by
-        ext ω
-        simp only [E, mem_ofPred_eq, mem_iUnion]
-        exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩, fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩⟩
-      have hmono : Monotone fun n ↦
-          {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} :=
-        fun _ _ h _ ⟨k, hk, hk'⟩ ↦ ⟨k, hk.trans h, hk'⟩
-      rw [hU, hmono.measure_iUnion]
-      exact iSup_le hfin
-    have h0 : P (⋂ m, E m) = 0 := by
-      refine le_antisymm ?_ zero_le
-      have h2 : Tendsto (fun m ↦ 2 * (c * τ m)) atTop (𝓝 0) := by
-        simpa using ENNReal.Tendsto.const_mul hcτ (a := 2) (Or.inr (by simp))
-      refine ge_of_tendsto h2 ?_
-      filter_upwards [hE] with m hm
-      exact (measure_mono (iInter_subset _ m)).trans hm
-    filter_upwards [compl_mem_ae_iff.2 h0] with ω hω
-    simpa only [E, mem_compl_iff, mem_iInter, mem_ofPred_eq, not_forall, not_exists,
-      not_lt] using hω
-  have hall : ∀ᵐ ω ∂P, ∀ q : ℕ, ∃ m, ∀ k,
-      ‖∑ i ∈ Finset.range k, Y (m + i) ω‖ ≤ 2 * (1 / ((q : ℝ) + 1)) :=
-    ae_all_iff.2 fun q ↦ htail _ Nat.one_div_pos_of_nat
-  filter_upwards [hall] with ω hω
+  have hτ : Tendsto (fun m ↦ ENNReal.ofReal Real.pi⁻¹ *
+      ∫⁻ z in ball (0 : ℂ) (R + 1), ∑' j, ENNReal.ofReal (‖u (j + m) z‖ ^ 2)) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (tendsto_setLIntegral_tail hu (R + 1))
+      (Or.inr ENNReal.ofReal_ne_top)
+  filter_upwards [ae_cauchySeq_sum_of_lintegral_norm_sq_le
+    (Y := fun n ω ↦ a n ω • g n) (ha.iIndepFun.comp (fun n c ↦ c • g n) hgm)
+    (fun n ↦ (hgm n).comp (hm n)) hτ
+    (lintegral_norm_sq_block_le hu ha hm R g fun _ _ ↦ rfl)] with ω hω
   rw [Metric.uniformCauchySeqOn_iff]
   intro ε hε
-  obtain ⟨q, hq⟩ := exists_nat_one_div_lt (show 0 < ε / 4 by positivity)
-  obtain ⟨m, hmq⟩ := hω q
-  refine ⟨m, fun k hk l hl z hz ↦ ?_⟩
-  have hb : ∀ k ≥ m, dist (∑ n ∈ Finset.range k, a n ω * u n z)
-      (∑ n ∈ Finset.range m, a n ω * u n z) ≤ 2 * (1 / ((q : ℝ) + 1)) := by
-    intro k hk
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [dist_eq_norm, Finset.sum_range_add, add_sub_cancel_left]
-    have h := ContinuousMap.norm_coe_le_norm (∑ i ∈ Finset.range j, Y (m + i) ω) ⟨z, hz⟩
-    have he : (∑ i ∈ Finset.range j, Y (m + i) ω) ⟨z, hz⟩ =
-        ∑ i ∈ Finset.range j, a (m + i) ω * u (m + i) z := by simp [hY, g]
-    rw [he] at h
-    exact h.trans (hmq j)
-  have h1 := hb k hk
-  have h2 := hb l hl
-  have h3 := dist_triangle_right (∑ n ∈ Finset.range k, a n ω * u n z)
-    (∑ n ∈ Finset.range l, a n ω * u n z) (∑ n ∈ Finset.range m, a n ω * u n z)
-  linarith
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hω ε hε
+  refine ⟨N, fun k hk l hl z hz ↦ ?_⟩
+  have h := ContinuousMap.dist_apply_le_dist (f := ∑ n ∈ Finset.range k, a n ω • g n)
+    (g := ∑ n ∈ Finset.range l, a n ω • g n) (⟨z, hz⟩ : K)
+  simp only [sum_apply, smul_apply, smul_eq_mul] at h
+  exact h.trans_lt (hN k hk l hl)
 
 /-- Almost surely the series `∑ aₙ uₙ` converges locally uniformly. -/
 theorem ae_tendstoLocallyUniformly_gaf (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) :
@@ -343,6 +382,7 @@ theorem ae_tendstoLocallyUniformly_gaf (hu : IsGAFSystem u) (ha : IsGaussianSeq 
   exact ((hc R).tendstoUniformlyOn_of_tendsto (hlim R)).mono
     (hr.trans (closedBall_subset_closedBall hR))
 
+/-- Almost surely `∑ aₙ uₙ` is entire. -/
 theorem ae_differentiable_gaf (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) :
     ∀ᵐ ω ∂P, Differentiable ℂ (gaf u a ω) := by
   filter_upwards [ae_tendstoLocallyUniformly_gaf hu ha] with ω hω
@@ -439,6 +479,8 @@ theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {ι : Type*} [F
 @[expose] noncomputable def normGaf (u : ℕ → ℂ → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : ℂ) : ℂ :=
   gaf u a ω z / (√(covKernel u z z).re : ℂ)
 
+/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
+the correlation `θ(zᵢ, zⱼ)`. -/
 theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (z : ι → ℂ) :
     HasLaw (fun ω i ↦ normGaf u a ω (z i))
@@ -463,6 +505,7 @@ theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {ι : Type*
   simp only [normGaf, Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec_diagonal, hd]
   rw [div_eq_inv_mul]
 
+/-- If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian. -/
 theorem hasLaw_normGaf_apply (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {z : ℂ}
     (hz : 0 < (covKernel u z z).re) :
     HasLaw (fun ω ↦ normGaf u a ω z) stdComplexGaussian P := by

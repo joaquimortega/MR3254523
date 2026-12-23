@@ -17,6 +17,11 @@ are simple.
 
 ## Implementation notes
 
+The linear statistics are written with `f̂ = f / K(z, z)^{1/2}`, as `log |f| = log |f̂| +
+½ log K(z, z)`.  For the simple zeros, one coefficient `aₙ` is separated from the others, which
+are independent of it: for fixed values of the others only countably many values of `aₙ` give a
+double zero outside the zeros of `uₙ`.
+
 The written proof (blueprint M04) is followed, with two simplifications.  SIMPLIFICATION: the
 formula `Δ log |f| = 2π ∑ δ_a` is `AnalysisToolkit.isWeakLogModulus_log_norm`, so no factorization
 of `f` is needed.  SIMPLIFICATION: in the proof that the zeros are simple, the measurable set that
@@ -39,25 +44,25 @@ variable {f : ℂ → ℂ}
 /-- The zeros of a nonzero entire function in a compact set are finitely many. -/
 private theorem finite_zeros_inter (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {K : Set ℂ}
     (hK : IsCompact K) : (K ∩ {z | f z = 0}).Finite := by
-  by_contra h
-  obtain ⟨z₀, -, hz₀⟩ :=
-    Set.Infinite.exists_accPt_of_subset_isCompact h hK inter_subset_left
   have hfa : AnalyticOnNhd ℂ f univ := fun z _ ↦ hf.analyticAt z
-  have hfr : ∃ᶠ z in 𝓝[≠] z₀, f z = 0 :=
-    (accPt_iff_frequently_nhdsNE.1 hz₀).mono fun z hz ↦ hz.2
-  have h0 := hfa.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ
-    (mem_univ z₀) hfr
-  exact hf0 (funext fun z ↦ h0 (mem_univ z))
+  have h := (hfa.eqOn_zero_or_eventually_ne_zero_of_preconnected isPreconnected_univ).resolve_left
+    fun h ↦ hf0 (funext fun z ↦ h (mem_univ z))
+  refine (hK.finite_sdiff_of_mem_codiscreteWithin
+    (codiscreteWithin_mono (subset_univ K) h)).subset fun z hz ↦ ⟨hz.1, fun hne ↦ hne hz.2⟩
 
-private theorem analyticOrderNatAt_eq_zero_iff_ne (hf : Differentiable ℂ f) (hf0 : f ≠ 0)
-    (z : ℂ) : analyticOrderNatAt f z = 0 ↔ f z ≠ 0 := by
+/-- The order of a nonzero entire function at a point is finite. -/
+private theorem analyticOrderAt_ne_top_of_ne_zero (hf : Differentiable ℂ f) (hf0 : f ≠ 0)
+    (z : ℂ) : analyticOrderAt f z ≠ ⊤ := by
   have hfa : AnalyticOnNhd ℂ f univ := fun w _ ↦ hf.analyticAt w
   obtain ⟨w, hw⟩ := Function.ne_iff.1 hf0
-  have htop : analyticOrderAt f z ≠ ⊤ :=
-    hfa.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ w) (mem_univ z)
-      (by rw [(hf.analyticAt w).analyticOrderAt_eq_zero.2 hw]; exact ENat.zero_ne_top)
-  rw [← (hf.analyticAt z).analyticOrderAt_eq_zero, ← Nat.cast_analyticOrderNatAt htop,
-    Nat.cast_eq_zero]
+  exact hfa.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ w) (mem_univ z)
+    (by rw [(hf.analyticAt w).analyticOrderAt_eq_zero.2 hw]; exact ENat.zero_ne_top)
+
+/-- A nonzero entire function has order zero exactly at the points where it does not vanish. -/
+private theorem analyticOrderNatAt_eq_zero_iff_ne (hf : Differentiable ℂ f) (hf0 : f ≠ 0)
+    (z : ℂ) : analyticOrderNatAt f z = 0 ↔ f z ≠ 0 := by
+  rw [← (hf.analyticAt z).analyticOrderAt_eq_zero,
+    ← Nat.cast_analyticOrderNatAt (analyticOrderAt_ne_top_of_ne_zero hf hf0 z), Nat.cast_eq_zero]
 
 /-- The counting measure of the zeros, evaluated on a measurable subset of a compact set. -/
 private theorem zeroMeasure_eq_sum (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {K S : Set ℂ}
@@ -113,13 +118,10 @@ theorem zeroMeasure_eq_zero_iff (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {U :
 /-- `Δ log |f| = 2π ∑ δ_a`, from the library. -/
 private theorem isWeakLogModulus_log_norm_entire (hf : Differentiable ℂ f) (hf0 : f ≠ 0) :
     IsWeakLogModulus univ (fun z ↦ Real.log ‖f z‖) (analyticOrderNatAt f) := by
-  refine isWeakLogModulus_log_norm isOpen_univ (fun z _ ↦ hf.analyticAt z) fun z _ ↦ ?_
-  have hfa : AnalyticOnNhd ℂ f univ := fun w _ ↦ hf.analyticAt w
-  obtain ⟨w, hw⟩ := Function.ne_iff.1 hf0
-  refine (Nat.cast_analyticOrderNatAt ?_).symm
-  exact hfa.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ w) (mem_univ z)
-    (by rw [(hf.analyticAt w).analyticOrderAt_eq_zero.2 hw]; exact ENat.zero_ne_top)
+  exact isWeakLogModulus_log_norm isOpen_univ (fun z _ ↦ hf.analyticAt z) fun z _ ↦
+    (Nat.cast_analyticOrderNatAt (analyticOrderAt_ne_top_of_ne_zero hf hf0 z)).symm
 
+/-- `log |f|` is locally integrable for a nonzero entire function `f`. -/
 theorem locallyIntegrable_log_norm (hf : Differentiable ℂ f) (hf0 : f ≠ 0) :
     LocallyIntegrable (fun z ↦ Real.log ‖f z‖) :=
   locallyIntegrableOn_univ.1 (isWeakLogModulus_log_norm_entire hf hf0).locallyIntegrableOn
@@ -153,6 +155,7 @@ section Random
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
 
+/-- If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`. -/
 theorem ae_gaf_ne_zero (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {z : ℂ}
     (hz : 0 < (covKernel u z z).re) : ∀ᵐ ω ∂P, gaf u a ω z ≠ 0 := by
   have h := hasLaw_normGaf_apply hu ha hz
@@ -199,6 +202,7 @@ theorem ae_integral_zeroMeasure_gaf (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKe
     show (4 * Real.pi)⁻¹ = (2 * Real.pi)⁻¹ * 2⁻¹ by rw [← mul_inv]; ring_nf]
   ring
 
+/-- The smooth linear statistics of the zeros are random variables. -/
 theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u)
     (hK : ∀ z, 0 < (covKernel u z z).re) (ha : IsGaussianSeq a P) {ψ : ℂ → ℝ}
     (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ) :
@@ -214,6 +218,7 @@ theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u)
   rw [integral_zeroMeasure hd h0 hψ hψc]
   simp_rw [hω]
 
+/-- The number of zeros in a bounded open set is a random variable. -/
 theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z).re)
     (ha : IsGaussianSeq a P) {U : Set ℂ} (hU : IsOpen U) (hUb : Bornology.IsBounded U) :
     AEMeasurable (fun ω ↦ zeroMeasure (gaf u a ω) U) P := by
@@ -305,6 +310,144 @@ private theorem countable_setOf_double_zero {g v : ℂ → ℂ} (hg : Differenti
     obtain ⟨hy, hWz⟩ := hsol y z hz h1 h2
     exact ⟨z, hWz, hy.symm⟩
 
+/-- Replacing the `n`-th variable of an independent sequence by zero gives a random sequence
+which is independent of the `n`-th variable. -/
+private theorem indepFun_update_zero (hm : ∀ n, Measurable (a n)) (hind : iIndepFun a P)
+    (n : ℕ) : IndepFun (fun ω ↦ Function.update (fun m ↦ a m ω) n 0) (a n) P := by
+  have h := indep_iSup_of_disjoint (m := fun m ↦ MeasurableSpace.comap (a m) inferInstance)
+    (fun m ↦ (hm m).comap_le) hind (S := {n}ᶜ) (T := {n}) disjoint_compl_left
+  rw [IndepFun_iff_Indep]
+  refine indep_of_indep_of_le_right (indep_of_indep_of_le_left h ?_)
+    (le_iSup₂_of_le n rfl le_rfl)
+  refine Measurable.comap_le (@Measurable.of_eval _ _ _ (_) _ _ fun m ↦ ?_)
+  by_cases hmn : m = n
+  · subst hmn
+    simp only [Function.update_self]
+    exact measurable_const
+  · simp only [Function.update_of_ne hmn]
+    exact Measurable.of_comap_le (le_iSup₂_of_le m hmn le_rfl)
+
+/-- The sum of the series `∑ xₘ uₘ(z)`, as a limit of the partial sums. -/
+private noncomputable def seriesSum (u : ℕ → ℂ → ℂ) (x : ℕ → ℂ) (z : ℂ) : ℂ :=
+  limUnder atTop fun N ↦ ∑ m ∈ Finset.range N, x m * u m z
+
+/-- The sum of a series is a measurable function of its coefficients. -/
+private theorem measurable_seriesSum (u : ℕ → ℂ → ℂ) (z : ℂ) :
+    Measurable fun x ↦ seriesSum u x z :=
+  (StronglyMeasurable.limUnder (l := atTop)
+    (f := fun N (x : ℕ → ℂ) ↦ ∑ m ∈ Finset.range N, x m * u m z) fun _ ↦
+      (Finset.measurable_sum _ fun m _ ↦
+        (measurable_pi_apply m).mul_const _).stronglyMeasurable).measurable
+
+/-- Almost surely the series without its `n`-th term is an entire function, which can be
+differentiated term by term, and `f = (series without the `n`-th term) + aₙ uₙ`. -/
+private theorem ae_gaf_eq_seriesSum_update (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) (n : ℕ) :
+    ∀ᵐ ω ∂P, ∀ x, x = Function.update (fun m ↦ a m ω) n 0 →
+      Differentiable ℂ (seriesSum u x) ∧
+      (∀ z, seriesSum (fun m ↦ deriv (u m)) x z = deriv (seriesSum u x) z) ∧
+      gaf u a ω = fun z ↦ seriesSum u x z + a n ω * u n z := by
+  filter_upwards [ae_tendstoLocallyUniformly_gaf hu ha] with ω hω x hx
+  set S : ℕ → ℂ → ℂ := fun N z ↦ ∑ m ∈ Finset.range N, x m * u m z with hS
+  have hsum : ∀ N, n < N → ∀ z, S N z =
+      (∑ m ∈ Finset.range N, a m ω * u m z) - a n ω * u n z := by
+    intro N hN z
+    have hn : n ∈ Finset.range N := Finset.mem_range.2 hN
+    simp only [hS, hx]
+    rw [← Finset.sum_erase_add _ _ hn, ← Finset.sum_erase_add _ (fun m ↦ a m ω * u m z) hn,
+      Function.update_self, zero_mul, add_zero, add_sub_cancel_right]
+    exact Finset.sum_congr rfl fun m hm ↦ by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hm)]
+  set g : ℂ → ℂ := fun z ↦ gaf u a ω z - a n ω * u n z with hg
+  have hconv : TendstoLocallyUniformlyOn S g atTop univ := by
+    refine (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ).2 fun K _ hKc ↦ ?_
+    have h := (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ).1
+      (tendstoLocallyUniformlyOn_univ.2 hω) K (subset_univ _) hKc
+    rw [Metric.tendstoUniformlyOn_iff] at h ⊢
+    intro ε hε
+    filter_upwards [h ε hε, eventually_gt_atTop n] with N hN hnN z hz
+    rw [hsum N hnN, hg, dist_sub_right]
+    exact hN z hz
+  have hGg : seriesSum u x = g := funext fun z ↦ (hconv.tendsto_at (mem_univ z)).limUnder_eq
+  have hSd : ∀ N, Differentiable ℂ (S N) := fun N ↦
+    Differentiable.fun_sum fun m _ ↦ (hu.differentiable m).const_mul _
+  have hgd : DifferentiableOn ℂ g univ :=
+    hconv.differentiableOn (.of_forall fun N ↦ (hSd N).differentiableOn) isOpen_univ
+  refine ⟨hGg ▸ differentiableOn_univ.1 hgd, fun z ↦ ?_,
+    funext fun z ↦ by rw [hGg, hg, sub_add_cancel]⟩
+  have hd := hconv.deriv (.of_forall fun N ↦ (hSd N).differentiableOn) isOpen_univ
+  have he : ∀ N, deriv (S N) z = ∑ m ∈ Finset.range N, x m * deriv (u m) z := fun N ↦ by
+    simp only [hS]
+    rw [deriv_fun_sum fun m _ ↦ ((hu.differentiable m) z).const_mul _]
+    exact Finset.sum_congr rfl fun m _ ↦ deriv_const_mul _ (hu.differentiable m z)
+  rw [hGg]
+  exact ((hd.tendsto_at (mem_univ z)).congr he).limUnder_eq
+
+/-- Let `Gₓ` be a family of functions, measurable in the parameter `x`, and `v` an entire
+function.  There is a measurable set of pairs `(x, y)` whose section at every `x` with `Gₓ` entire
+is the set of the `y` for which `Gₓ + y v` has a double zero outside the zeros of `v`. -/
+private theorem exists_measurableSet_double_zero {α : Type*} [MeasurableSpace α]
+    {G G' : α → ℂ → ℂ} (hGm : ∀ z, Measurable fun x ↦ G x z)
+    (hG'm : ∀ z, Measurable fun x ↦ G' x z) {v : ℂ → ℂ} (hvd : Differentiable ℂ v) :
+    ∃ E : Set (α × ℂ), MeasurableSet E ∧ ∀ x, Differentiable ℂ (G x) →
+      (∀ z, G' x z = deriv (G x) z) → Prod.mk x ⁻¹' E =
+        {y | ∃ z, v z ≠ 0 ∧ G x z + y * v z = 0 ∧ deriv (G x) z + y * deriv v z = 0} := by
+  have hvd' : Differentiable ℂ (deriv v) := fun z ↦ ((hvd.analyticAt z).deriv).differentiableAt
+  -- compact sets on which `v` does not vanish, with countable dense subsets
+  set Kc : ℕ → ℕ → Set ℂ := fun j k ↦ closedBall 0 j ∩ {z | 1 / ((k : ℝ) + 1) ≤ ‖v z‖}
+  have hKcc : ∀ j k, IsCompact (Kc j k) := fun j k ↦
+    (isCompact_closedBall _ _).inter_right
+      (isClosed_le continuous_const hvd.continuous.norm)
+  have hdense : ∀ j k, ∃ D ⊆ Kc j k, D.Countable ∧ Kc j k ⊆ closure D := fun j k ↦
+    (hKcc j k).isSeparable.exists_countable_dense_subset
+  choose D hDK hDc hKD using hdense
+  set Φ : α × ℂ → ℂ → ℝ := fun p z ↦
+    ‖G p.1 z + p.2 * v z‖ + ‖G' p.1 z + p.2 * deriv v z‖ with hΦ
+  have hΦm : ∀ z, Measurable fun p ↦ Φ p z := fun z ↦
+    ((((hGm z).comp measurable_fst).add (measurable_snd.mul_const _)).norm).add
+      ((((hG'm z).comp measurable_fst).add (measurable_snd.mul_const _)).norm)
+  refine ⟨⋃ (j : ℕ) (k : ℕ), ⋂ q : ℕ, ⋃ z ∈ D j k, {p | Φ p z < 1 / ((q : ℝ) + 1)},
+    .iUnion fun j ↦ .iUnion fun k ↦ .iInter fun q ↦ .biUnion (hDc j k) fun z _ ↦
+      measurableSet_lt (hΦm z) measurable_const, fun x hGd hG'e ↦ ?_⟩
+  have hcont : ∀ y, Continuous (Φ (x, y)) := fun y ↦ by
+    simp only [hΦ, hG'e]
+    have : Differentiable ℂ (deriv (G x)) := fun z ↦ ((hGd.analyticAt z).deriv).differentiableAt
+    exact ((hGd.continuous.add (continuous_const.mul hvd.continuous)).norm).add
+      ((this.continuous.add (continuous_const.mul hvd'.continuous)).norm)
+  ext y
+  simp only [preimage_iUnion, preimage_iInter, mem_iUnion, mem_iInter, mem_preimage,
+    mem_ofPred_eq, exists_prop]
+  constructor
+  · rintro ⟨j, k, hy⟩
+    obtain ⟨z₀, hz₀, -⟩ := hy 0
+    obtain ⟨z, hz, hmin⟩ :=
+      (hKcc j k).exists_isMinOn ⟨z₀, hDK j k hz₀⟩ (hcont y).continuousOn
+    have h0 : Φ (x, y) z ≤ 0 := by
+      refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+      obtain ⟨q, hq⟩ := exists_nat_one_div_lt hε
+      obtain ⟨w, hw, hwq⟩ := hy q
+      rw [zero_add]
+      exact (hmin (hDK j k hw)).trans_lt (hwq.trans hq)
+    have h1 := norm_nonneg (G x z + y * v z)
+    have h2 := norm_nonneg (G' x z + y * deriv v z)
+    simp only [hΦ] at h0
+    refine ⟨z, norm_pos_iff.1 (lt_of_lt_of_le Nat.one_div_pos_of_nat hz.2),
+      norm_le_zero_iff.1 (by linarith), ?_⟩
+    rw [← hG'e]
+    exact norm_le_zero_iff.1 (by linarith)
+  · rintro ⟨z, hz, h0, h1⟩
+    obtain ⟨j, hj⟩ := exists_nat_ge ‖z‖
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hz)
+    have hzK : z ∈ Kc j k := ⟨mem_closedBall_zero_iff.2 hj, hk.le⟩
+    have hΦz : Φ (x, y) z = 0 := by
+      simp only [hΦ, hG'e]
+      rw [h0, h1, norm_zero, add_zero]
+    refine ⟨j, k, fun q ↦ ?_⟩
+    have hopen : IsOpen {w | Φ (x, y) w < 1 / ((q : ℝ) + 1)} :=
+      isOpen_lt (hcont y) continuous_const
+    obtain ⟨w, hw, hwD⟩ := mem_closure_iff.1 (hKD j k hzK) _ hopen
+      (by rw [mem_ofPred_eq, hΦz]; exact Nat.one_div_pos_of_nat)
+    exact ⟨w, hwD, hw⟩
+
 /-- Almost surely all the zeros are simple. -/
 theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z).re)
     (ha : IsGaussianSeq a P) :
@@ -327,9 +470,7 @@ theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z)
       simp [covKernel, hc] at this
     exact h n z hn hz
   intro n
-  set v := u n with hv
-  have hvd : Differentiable ℂ v := hu.differentiable n
-  have hvd' : Differentiable ℂ (deriv v) := fun z ↦ ((hvd.analyticAt z).deriv).differentiableAt
+  have hvd : Differentiable ℂ (u n) := hu.differentiable n
   -- the other coefficients
   set X : Ω → ℕ → ℂ := fun ω ↦ Function.update (fun m ↦ a' m ω) n 0 with hX
   have hXm : Measurable X := Measurable.of_eval fun m ↦ by
@@ -339,118 +480,18 @@ theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z)
       exact measurable_const
     · simp only [hX, Function.update_of_ne hmn]
       exact hm m
-  have hind : IndepFun X (a' n) P := by
-    have h := indep_iSup_of_disjoint (m := fun m ↦ MeasurableSpace.comap (a' m) inferInstance)
-      (fun m ↦ (hm m).comap_le) ha'.iIndepFun (S := {n}ᶜ) (T := {n}) disjoint_compl_left
-    rw [IndepFun_iff_Indep]
-    refine indep_of_indep_of_le_right (indep_of_indep_of_le_left h ?_)
-      (le_iSup₂_of_le n rfl le_rfl)
-    refine Measurable.comap_le (@Measurable.of_eval _ _ _ (_) _ _ fun m ↦ ?_)
-    by_cases hmn : m = n
-    · subst hmn
-      simp only [hX, Function.update_self]
-      exact measurable_const
-    · simp only [hX, Function.update_of_ne hmn]
-      exact Measurable.of_comap_le (le_iSup₂_of_le m hmn le_rfl)
-  set S : (ℕ → ℂ) → ℕ → ℂ → ℂ := fun x N z ↦ ∑ m ∈ Finset.range N, x m * u m z with hS
-  set G : (ℕ → ℂ) → ℂ → ℂ := fun x z ↦ limUnder atTop fun N ↦ S x N z
-  set G' : (ℕ → ℂ) → ℂ → ℂ := fun x z ↦
-    limUnder atTop fun N ↦ ∑ m ∈ Finset.range N, x m * deriv (u m) z
-  have hGm : ∀ z, Measurable fun x ↦ G x z := fun z ↦
-    (StronglyMeasurable.limUnder (l := atTop) (f := fun N x ↦ S x N z) fun N ↦
-      (Finset.measurable_sum _ fun m _ ↦
-        (measurable_pi_apply m).mul_const _).stronglyMeasurable).measurable
-  have hG'm : ∀ z, Measurable fun x ↦ G' x z := fun z ↦
-    (StronglyMeasurable.limUnder (l := atTop)
-      (f := fun N (x : ℕ → ℂ) ↦ ∑ m ∈ Finset.range N, x m * deriv (u m) z) fun N ↦
-      (Finset.measurable_sum _ fun m _ ↦
-        (measurable_pi_apply m).mul_const _).stronglyMeasurable).measurable
-  -- almost surely the series without the `n`-th term converges locally uniformly
-  have hgood : ∀ᵐ ω ∂P, Differentiable ℂ (G (X ω)) ∧ (∀ z, G' (X ω) z = deriv (G (X ω)) z) ∧
-      gaf u a' ω = fun z ↦ G (X ω) z + a' n ω * v z := by
-    filter_upwards [ae_tendstoLocallyUniformly_gaf hu ha'] with ω hω
-    have hsum : ∀ N, n < N → ∀ z, S (X ω) N z =
-        (∑ m ∈ Finset.range N, a' m ω * u m z) - a' n ω * v z := by
-      intro N hN z
-      have hn : n ∈ Finset.range N := Finset.mem_range.2 hN
-      simp only [hS, hX]
-      rw [← Finset.sum_erase_add _ _ hn, ← Finset.sum_erase_add _ (fun m ↦ a' m ω * u m z) hn,
-        Function.update_self, zero_mul, add_zero, hv, add_sub_cancel_right]
-      exact Finset.sum_congr rfl fun m hm ↦ by
-        rw [Function.update_of_ne (Finset.ne_of_mem_erase hm)]
-    set g : ℂ → ℂ := fun z ↦ gaf u a' ω z - a' n ω * v z with hg
-    have hconv : TendstoLocallyUniformlyOn (S (X ω)) g atTop univ := by
-      refine (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ).2 fun K _ hKc ↦ ?_
-      have h := (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ).1
-        (tendstoLocallyUniformlyOn_univ.2 hω) K (subset_univ _) hKc
-      rw [Metric.tendstoUniformlyOn_iff] at h ⊢
-      intro ε hε
-      filter_upwards [h ε hε, eventually_gt_atTop n] with N hN hnN z hz
-      rw [hsum N hnN, hg, dist_sub_right]
-      exact hN z hz
-    have hGg : G (X ω) = g := funext fun z ↦ (hconv.tendsto_at (mem_univ z)).limUnder_eq
-    have hSd : ∀ N, Differentiable ℂ (S (X ω) N) := fun N ↦
-      Differentiable.fun_sum fun m _ ↦ (hu.differentiable m).const_mul _
-    have hgd : DifferentiableOn ℂ g univ :=
-      hconv.differentiableOn (.of_forall fun N ↦ (hSd N).differentiableOn) isOpen_univ
-    refine ⟨hGg ▸ differentiableOn_univ.1 hgd, fun z ↦ ?_,
-      funext fun z ↦ by rw [hGg, hg, sub_add_cancel]⟩
-    have hd := hconv.deriv (.of_forall fun N ↦ (hSd N).differentiableOn) isOpen_univ
-    have he : ∀ N, deriv (S (X ω) N) z =
-        ∑ m ∈ Finset.range N, X ω m * deriv (u m) z := fun N ↦ by
-      simp only [hS]
-      rw [deriv_fun_sum fun m _ ↦ ((hu.differentiable m) z).const_mul _]
-      exact Finset.sum_congr rfl fun m _ ↦ deriv_const_mul _ (hu.differentiable m z)
-    rw [hGg]
-    exact ((hd.tendsto_at (mem_univ z)).congr he).limUnder_eq
-  -- a measurable set containing the bad pairs
-  set Kc : ℕ → ℕ → Set ℂ := fun j k ↦ closedBall 0 j ∩ {z | 1 / ((k : ℝ) + 1) ≤ ‖v z‖}
-  have hKcc : ∀ j k, IsCompact (Kc j k) := fun j k ↦
-    (isCompact_closedBall _ _).inter_right
-      (isClosed_le continuous_const hvd.continuous.norm)
-  have hdense : ∀ j k, ∃ D ⊆ Kc j k, D.Countable ∧ Kc j k ⊆ closure D := fun j k ↦
-    (hKcc j k).isSeparable.exists_countable_dense_subset
-  choose D hDK hDc hKD using hdense
-  set Φ : (ℕ → ℂ) × ℂ → ℂ → ℝ := fun p z ↦
-    ‖G p.1 z + p.2 * v z‖ + ‖G' p.1 z + p.2 * deriv v z‖ with hΦ
-  have hΦm : ∀ z, Measurable fun p ↦ Φ p z := fun z ↦
-    ((((hGm z).comp measurable_fst).add (measurable_snd.mul_const _)).norm).add
-      ((((hG'm z).comp measurable_fst).add (measurable_snd.mul_const _)).norm)
-  set E : Set ((ℕ → ℂ) × ℂ) :=
-    ⋃ (j : ℕ) (k : ℕ), ⋂ q : ℕ, ⋃ z ∈ D j k, {p | Φ p z < 1 / ((q : ℝ) + 1)} with hE
-  have hEm : MeasurableSet E :=
-    .iUnion fun j ↦ .iUnion fun k ↦ .iInter fun q ↦ .biUnion (hDc j k) fun z _ ↦
-      measurableSet_lt (hΦm z) measurable_const
-  -- its sections are countable
+  have hind : IndepFun X (a' n) P := indepFun_update_zero hm ha'.iIndepFun n
+  obtain ⟨E, hEm, hE⟩ := exists_measurableSet_double_zero (measurable_seriesSum u)
+    (measurable_seriesSum fun m ↦ deriv (u m)) hvd
+  have hgood : ∀ᵐ ω ∂P, Differentiable ℂ (seriesSum u (X ω)) ∧
+      (∀ z, seriesSum (fun m ↦ deriv (u m)) (X ω) z = deriv (seriesSum u (X ω)) z) ∧
+      gaf u a' ω = fun z ↦ seriesSum u (X ω) z + a' n ω * u n z :=
+    (ae_gaf_eq_seriesSum_update hu ha' n).mono fun ω h ↦ h (X ω) rfl
+  -- the sections of `E` are countable
   have hnull : ∀ᵐ ω ∂P, properComplexGaussianScalar (Prod.mk (X ω) ⁻¹' E) = 0 := by
     filter_upwards [hgood] with ω ⟨hGd, hG'e, _⟩
-    refine Set.Countable.measure_zero ?_ _
-    refine (countable_setOf_double_zero hGd hvd).mono fun y hy ↦ ?_
-    simp only [hE, preimage_iUnion, preimage_iInter, mem_iUnion, mem_iInter, mem_preimage,
-      mem_ofPred_eq, exists_prop] at hy
-    obtain ⟨j, k, hy⟩ := hy
-    have hcont : Continuous (Φ (X ω, y)) := by
-      simp only [hΦ, hG'e]
-      have : Differentiable ℂ (deriv (G (X ω))) := fun z ↦
-        ((hGd.analyticAt z).deriv).differentiableAt
-      exact ((hGd.continuous.add (continuous_const.mul hvd.continuous)).norm).add
-        ((this.continuous.add (continuous_const.mul hvd'.continuous)).norm)
-    obtain ⟨z₀, hz₀, -⟩ := hy 0
-    obtain ⟨z, hz, hmin⟩ :=
-      (hKcc j k).exists_isMinOn ⟨z₀, hDK j k hz₀⟩ hcont.continuousOn
-    have h0 : Φ (X ω, y) z ≤ 0 := by
-      refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-      obtain ⟨q, hq⟩ := exists_nat_one_div_lt hε
-      obtain ⟨w, hw, hwq⟩ := hy q
-      rw [zero_add]
-      exact (hmin (hDK j k hw)).trans_lt (hwq.trans hq)
-    have h1 := norm_nonneg (G (X ω) z + y * v z)
-    have h2 := norm_nonneg (G' (X ω) z + y * deriv v z)
-    simp only [hΦ] at h0
-    refine ⟨z, norm_pos_iff.1 (lt_of_lt_of_le Nat.one_div_pos_of_nat hz.2),
-      norm_le_zero_iff.1 (by linarith), ?_⟩
-    rw [← hG'e]
-    exact norm_le_zero_iff.1 (by linarith)
+    rw [hE _ hGd hG'e]
+    exact (countable_setOf_double_zero hGd hvd).measure_zero _
   have hlaw : P.map (a' n) = properComplexGaussianScalar := by
     rw [(ha'.hasLaw n).map_eq, stdComplexGaussian_eq]
   have hzero : P ((fun ω ↦ (X ω, a' n ω)) ⁻¹' E) = 0 := by
@@ -459,32 +500,11 @@ theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z)
       hlaw, Measure.prod_apply hEm, lintegral_map (measurable_measure_prodMk_left hEm) hXm]
     exact (lintegral_congr_ae hnull).trans lintegral_zero
   filter_upwards [hgood, compl_mem_ae_iff.2 hzero] with ω ⟨hGd, hG'e, hdec⟩ hω z hz h0 h1
-  refine hω ?_
-  -- the bad pairs belong to `E`
-  obtain ⟨j, hj⟩ := exists_nat_ge ‖z‖
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hz)
-  have hzK : z ∈ Kc j k := ⟨mem_closedBall_zero_iff.2 hj, hk.le⟩
-  have hcont : Continuous (Φ (X ω, a' n ω)) := by
-    simp only [hΦ, hG'e]
-    have : Differentiable ℂ (deriv (G (X ω))) := fun z ↦
-      ((hGd.analyticAt z).deriv).differentiableAt
-    exact ((hGd.continuous.add (continuous_const.mul hvd.continuous)).norm).add
-      ((this.continuous.add (continuous_const.mul hvd'.continuous)).norm)
-  have hΦz : Φ (X ω, a' n ω) z = 0 := by
-    have hd : deriv (gaf u a' ω) z = deriv (G (X ω)) z + a' n ω * deriv v z := by
-      rw [hdec, deriv_fun_add (hGd z) ((hvd z).const_mul _), deriv_const_mul _ (hvd z)]
-    rw [hd] at h1
-    have h0' : G (X ω) z + a' n ω * v z = 0 := by rw [← h0, hdec]
-    simp only [hΦ, hG'e]
-    rw [h0', h1, norm_zero, add_zero]
-  simp only [hE, preimage_iUnion, preimage_iInter, mem_iUnion, mem_iInter, mem_preimage,
-    mem_ofPred_eq, exists_prop]
-  refine ⟨j, k, fun q ↦ ?_⟩
-  have hopen : IsOpen {w | Φ (X ω, a' n ω) w < 1 / ((q : ℝ) + 1)} :=
-    isOpen_lt hcont continuous_const
-  obtain ⟨w, hw, hwD⟩ := mem_closure_iff.1 (hKD j k hzK) _ hopen
-    (by rw [mem_ofPred_eq, hΦz]; exact Nat.one_div_pos_of_nat)
-  exact ⟨w, hwD, hw⟩
+  -- a double zero would give a point of `E`
+  refine hω (?_ : a' n ω ∈ Prod.mk (X ω) ⁻¹' E)
+  rw [hE _ hGd hG'e]
+  refine ⟨z, hz, by rw [← h0, hdec], ?_⟩
+  rw [← h1, hdec, deriv_fun_add (hGd z) ((hvd z).const_mul _), deriv_const_mul _ (hvd z)]
 
 end Random
 
