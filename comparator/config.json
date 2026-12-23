@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "RandomZeros.Main",
+  "theorem_names": [
+    "RandomZeros.proposition2_9",
+    "RandomZeros.existsUnique_isFockKernel",
+    "RandomZeros.exists_isFockBasis",
+    "RandomZeros.exists_isSamplingWith",
+    "RandomZeros.proposition2_13",
+    "RandomZeros.ae_gaf_entire",
+    "RandomZeros.theorem1_2a",
+    "RandomZeros.theorem1_2b",
+    "RandomZeros.theorem1_3_upper",
+    "RandomZeros.theorem1_3_lower",
+    "RandomZeros.theorem1_5b",
+    "RandomZeros.corollary1_6a",
+    "RandomZeros.corollary1_6b",
+    "RandomZeros.theorem1_7",
+    "RandomZeros.theorem1_8",
+    "RandomZeros.theorem1_9a",
+    "RandomZeros.theorem1_9b",
+    "RandomZeros.hasFastDecay_rpow",
+    "RandomZeros.isFockBasis_rpow"
+  ],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": false
+}

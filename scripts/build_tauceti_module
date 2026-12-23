@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Compile missing Tau Ceti modules, by name, into the shared store. Run it from the project folder: everything
+# in the store is read-only except the build folder of Tau Ceti.  Usage: scripts/build_tauceti_module TauCeti.X.Y ...
+set -uo pipefail
+cd "$(dirname "$0")/.."
+for m in "$@"; do case "$m" in TauCeti.*) ;; *) echo "not a Tau Ceti module: $m"; exit 1;; esac; done
+exec 8>/tmp/tauceti-store.lock; flock 8
+exec 9>/tmp/MR3254523-lean-build.lock; flock 9
+until [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 9 ]; do sleep 20; done
+guard=(bwrap --dev-bind / / --die-with-parent)
+while read -r d; do guard+=(--ro-bind "$d" "$d"); done \
+  < <(for p in .lake/packages .lake/packages/*; do [ -L "$p" ] && readlink -f "$p"; done | sort -u)
+b="$(readlink -f .lake/packages/TauCeti)/.lake/build"; guard+=(--bind "$b" "$b")
+exec systemd-run --user --scope -q -p MemoryMax=7G -p MemorySwapMax=0 \
+  nice -n 19 env LEAN_NUM_THREADS=2 "${guard[@]}" lake build "$@"

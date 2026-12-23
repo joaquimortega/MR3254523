@@ -1,0 +1,38 @@
+name = "RandomZeros"
+version = "0.1.0"
+defaultTargets = ["RandomZeros"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of complex analysis tools; Mathlib and Tau Ceti come through it, with its pins.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.3.0"
+
+[[lean_lib]]
+name = "RandomZeros"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Copied from MR2538941 (Marzo, Ortega-Cerdà 2009), see WeightedFock/VENDORED.md.
+[[lean_lib]]
+name = "WeightedFock"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Copied from MR2538941, which adapted it from MR2006561 (Marco, Massaneda, Ortega-Cerdà 2003),
+# see MarcoMassanedaOrtega/VENDORED_A.md and VENDORED_B.md.
+[[lean_lib]]
+name = "MarcoMassanedaOrtega"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
