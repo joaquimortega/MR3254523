@@ -1,6 +1,6 @@
 # Notebook
 Mistakes, clarifications and simplifications found while formalizing J. Buckley, X. Massaneda, J. Ortega-Cerdà, *Inhomogeneous random zero sets*, Indiana Univ. Math. J. **63** (2014), 739–781. Page numbers are those of the journal.
-All the main theorems are right, some of them after adding a hypothesis that is implicit in the paper; two proofs needed a repair.
+The main theorems are right after small changes: Corollary 1.6 needs `μ(∂U) = 0`, the lower bound of Theorem 1.3 needs `L` large, and some conditions are implicit in the paper. Theorem 4.1, which is quoted, is false as printed. The proofs of Theorem 1.3 (lower bound) and Theorem 1.7 needed a repair.
 
 ## A. Corrections to statements
 1. **Corollary 1.6 (p. 745) needs `μ(∂U) = 0`.** A doubling measure can be singular with respect to Lebesgue measure. Then there is a compact set `K` of Lebesgue measure 0 with `μ(K) > 0`. For `D` a disc containing `K` with `μ(∂D) = 0` and `U = D ∖ K`, almost surely there are no zeros on `K`, because the mean of the number of zeros is absolutely
@@ -13,13 +13,13 @@ All the main theorems are right, some of them after adding a hypothesis that is 
 6. **Estimate (2.5) (p. 750)**, a Lipschitz bound for `|f|e^{-φ}`, needs a regular weight: for a general doubling weight `φ` is only Hölder continuous. The estimate with a small power of `|z-w|/ρ(z)` is true.
 7. **The equivalence of norms on p. 741.** `∫_{D(w,ρ(w))}|f|²e^{-2φ}dμ ≃ ∫_{D(w,ρ(w))}|f|²e^{-2φ}dm/ρ²` cannot hold with the same disc on both sides (`f = (z-w)ⁿ`, and `μ` with little or much mass near the boundary). It is only used as motivation for the definition of the norm. The global inequality `∫|f|²e^{-2φ}dμ ≲ ∫|f|²e^{-2φ}dm/ρ²` is true (Lemma 2.8 and Fubini), and there is equivalence if `Δφ ≃ ρ⁻²`; we did not decide whether the two spaces coincide for every doubling measure, so the corrected text defines `F²_φ` by the second norm, the one used in all the proofs.
 
-8. **Sampling constants (Proposition 2.13, Theorems 1.2–1.9 for frames).** The constants must be uniform in `L`; this is said in Proposition 2.13 but not in the theorems. If one point is repeated `e^{L²}` times, the bound `O(1/L)` of Theorem 1.2 fails.
+8. **Sampling constants (Proposition 2.13, Theorems 1.2–1.9 for frames).** The constants must be uniform in `L`; this is said in Proposition 2.13 but not in the theorems. If one point is repeated `e^{L²}` times, the bound `O(1/L)` of Theorem 1.5 (a) fails. The constants of Theorem 1.5 (b), Corollary 1.6 (b), Theorem 1.9 and Lemmas 5.1–5.3 depend also on the sampling constants (the exponent `τ` does not).
 9. **Theorem 1.3, lower bound:** only for `L ≥ L₀(φ,ψ)`. For fixed `ψ` and `L → 0`, `L²Var → 0` (because `∫Δψ = 0`) and `∫(Δψ)²ρ_L² → ∞`.
 
 ## B. Repairs of proofs
 1. **Theorem 1.3, lower bound (pp. 755–756).** The estimate `|I₂| = o(I₃)` gives an error `∫|Δψ|·o(ρ_L²)`, and not `o(∫(Δψ)²ρ_L²)`, because `ρ_L(z)/ρ_L(w)` is not bounded uniformly in `L` on the support of `ψ`, unless `μ` is locally flat. For `μ = |z|^{12}dm` and `|Δψ| ≈ |z|` near 0 the bound for the error is comparable to the main term for all `L`.
    New proof (module M06): every term of the series of the covariance gives a nonnegative quadratic form, so one can keep the term `|θ|^{2n}` with `n` large but fixed; `ab = ½(a²+b²-(a-b)²)` and a Taylor expansion at the scale `ρ_L` control the difference. The constant depends only on the doubling constant (and the sampling constant).
-2. **Theorem 1.7.** With Theorem 4.1 corrected, the proof is as in the paper. We also prove Theorem 4.1 itself, by a differential equation for the characteristic function (module M07).
+2. **Theorem 1.7.** With Theorem 4.1 corrected, the first condition needs `sup∫|Ξ_L|dν ≲ L⁻¹` (A3). For its numerator the paper refers to the proof of Theorem 1.3, but the new proof of that theorem says nothing about the term `n = 1`. For a locally flat measure it is direct: `∬aa|Ξ_L|² = ∫a²∫|Ξ_L|² - ½∬(a(z)-a(w))²|Ξ_L|²`, with first term `≳ L⁻¹` and second term `≲ ∫_{supp ψ}ρ_L⁴ ≲ L⁻²`. We also prove Theorem 4.1 itself, by a differential equation for the characteristic function (module M07).
 3. **Lemma 5.2, second part (p. 761).** The displayed estimate `P(∑|a_λ|² ≥ e^{δL}) ≤ P(|a_λ|² ≥ e^{δL}/#Λ̃ for all λ)` must have "for some `λ`", and the bound is `#Λ̃ exp(-e^{δL}/#Λ̃)`; the conclusion does not change.
 4. **Proof of Theorem 1.9 (pp. 773–775).** The heading says "upper bounds", but lower bounds are proved. For a lower bound, the disc `D` must *contain* `U`; the text takes one contained in `U`. In the expansion of `f_L - h_L` the functions are `k_λ`, not `k̃_λ`.
 5. **Proof of Lemma 7.1 (p. 773).** The bound for `∫|k_δ|^{2N}…` has another factor `C^{2N}`, and `L^{1/γ}` should be `L^{-1/γ}`. Neither affects the conclusion `≥ e^{-C₀L}`.
@@ -27,12 +27,13 @@ All the main theorems are right, some of them after adding a hypothesis that is 
 
 ## C. Misprints
 (2.3): `ρ^k(ζ)` must be `ρ^k(z)`. Propositions 2.9 (d) and 2.13 (d): a small constant `c`, not the same `C`. (4.1): the denominator is integrated in `w`. The factor `1/L` appears twice in the proofs of Theorem 1.2 (b) and Corollary 1.6 (b), since `n(ψ,L)` already contains it. Proof of Lemma 5.1: `∫_U` is `∫_D`.
-Proof of Lemma 5.2: for the number of points one covers `D^{r/2}` by discs with `R₁` *large*, and the discs with `R₂` *small* are disjoint and contained in `D^{2r}` (the print has small and large, and `D^{2r}`, `D^r`, interchanged); in the estimate of `P[A]` the exponent `2+2/γ` must be `2+2γ`. Proof of Lemma 5.3: `log((3/2)rρ(z₀)/|ζ-z|)`.
-Proof of Theorem 1.8: `ζ₀` must be `z₀`. p. 775: the integration variable is `ζ`, and `|K_L|` must be squared. Appendix: `‖zⁿ‖² ≃ L^{-2n/α}Γ(2n/α+1)`, without the exponent `½`; the coefficients of `|K_L|²` are `1/(c²_{αm}c²_{αn})`; `D^L(0)` is `D_L(0)`; the first integral has `u^{(2n+2)/α-1}`, not `u^{1+(2n+2)/α}`.
+Proof of Lemma 5.2: for the number of points one covers `D^{r/2}` by discs with `R₁` *large*, and the discs with `R₂` *small* are disjoint and contained in `D^{2r}` (the print has small and large, and `D^{2r}`, `D^r`, interchanged); in the estimate of `P[A]` the exponent `2+2/γ` must be `2+2γ`. For `‖A‖_∞ ≤ ½` the sum is `max_n ∑_{m≠n}|σ_{mn}|`, with the absolute value inside. Proof of Lemma 5.3: `log((3/2)rρ(z₀)/|ζ-z|)`. End of the proof of Lemma 5.1 (`r_j ≲ δ^γ`): the estimate used is Lemma 2.1, not Lemma 2.3.
+Remark 1 after Proposition 2.13: `φ_L` and `‖f‖²`. Introduction: `(1/L)dn_L` approaches `μ/2π`.
+Section 6: `C₀δ^{3/2}` must be `C₀δ^{1/2}` (p. 769); in the proof of Claim 6.4, `ζ₀` and not `ζ_j`, `rρ(z₀)` in the logarithm, and Lemma 6.1 and not Lemma 5.2 at the end; in the proof of Claim 6.6, `φ(z₀+rρ(z₀)w)`, and Lemma 2.1 and not Lemma 2.3. Proof of Theorem 1.8: `ζ₀` must be `z₀`. p. 775: the integration variable is `ζ`, and `|K_L|` must be squared. Appendix: `‖zⁿ‖² ≃ L^{-2n/α}Γ(2n/α+1)`, without the exponent `½`; the coefficients of `|K_L|²` are `1/(c²_{αm}c²_{αn})`; `D^L(0)` is `D_L(0)`; the first integral has `u^{(2n+2)/α-1}`, not `u^{1+(2n+2)/α}`.
 
 ## D. Clarifications
 1. The proof of Proposition 2.9 is said to be a minor modification of that of Marzo–Ortega-Cerdà, whose norm is `∫|f|²e^{-2φ}dm`. The space `F²_φ` of this paper is theirs for the weight `φ + log ρ`, which is not subharmonic in general but is at bounded distance of a smooth weight with Laplacian `≃ ρ⁻²`. This is enough for their proof.
-2. Theorem 1.2 (b) does not say how the functions `g_L` for different `L` are related. The theorem is true for any coupling on one probability space.
+2. In Theorem 1.2 (b) the bases for different `L` are arbitrary, so the relation between the functions `g_L` is not determined, although (1.1) uses the same `(aₙ)` for all of them. The theorem is true for any coupling on one probability space.
 3. The sum `∑aₙeₙ(z)` need not converge absolutely for a general basis: it is the limit of the partial sums, almost surely locally uniform.
 4. By homogeneity, for `φ = |z|^α/2` the numbers `c_{αn}` do not depend on `L`.
 5. Theorem 2.11 is quoted in the paper and not used.
