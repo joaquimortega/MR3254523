@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import RandomZeros.Correlation
 public import RandomZeros.GAF.Zeros
 public import RandomZeros.LogCovariance
 public import WeightedFock.Integrability
@@ -35,20 +36,6 @@ public section
 namespace RandomZeros
 
 universe v
-
-/-- The modulus of the correlation is continuous in both variables. -/
-private theorem continuous_norm_corr {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u)
-    (hK : ∀ z, 0 < (covKernel u z z).re) : Continuous fun q : ℂ × ℂ ↦ ‖corr u q.1 q.2‖ := by
-  have h : Continuous fun w ↦ covKernel u w w :=
-    hu.continuous_covKernel.comp (continuous_id.prodMk continuous_id)
-  refine (hu.continuous_covKernel.div (Complex.continuous_ofReal.comp
-    (((Complex.continuous_re.comp (h.comp continuous_fst)).mul
-      (Complex.continuous_re.comp (h.comp continuous_snd))).sqrt)) fun q ↦ ?_).norm
-  exact Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (mul_pos (hK q.1) (hK q.2))).ne'
-
-/-- The correlation is Hermitian. -/
-private theorem conj_corr (u : ℕ → ℂ → ℂ) (z w : ℂ) : conj (corr u z w) = corr u w z := by
-  rw [corr, corr, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
 
 /-- `Δψ` is continuous with compact support and has integral zero. -/
 private theorem laplacian_facts {ψ : ℂ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
@@ -439,25 +426,7 @@ theorem variance_integral_zeroMeasure_le (Cd : ℝ≥0) (C c ε : ℝ) : ∃ C' 
       (by rw [sq (Δ ψ)]; exact hcs.mul_right.mul_right)
   set F : ℂ × ℂ → ℝ := fun q ↦ b q.1 ^ 2 * ‖corr u q.1 q.2‖ with hF
   have hcorr := continuous_norm_corr hg hK
-  have hFm : AEStronglyMeasurable F (volume.prod volume) :=
-    (((hc.comp continuous_fst).pow 2).mul hcorr).aestronglyMeasurable
-  have hFi : Integrable F (volume.prod volume) := by
-    rw [integrable_prod_iff hFm]
-    refine ⟨.of_forall fun z ↦ ((H φ μ hφ hμ u hu z).1.const_mul (b z ^ 2)), ?_⟩
-    refine (hbρ.const_mul C₁).mono' hFm.norm.integral_prod_right' (.of_forall fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-    have e (w : ℂ) : ‖F (z, w)‖ = b z ^ 2 * ‖corr u z w‖ := Real.norm_of_nonneg (by positivity)
-    simp only [e]
-    rw [integral_const_mul]
-    exact (mul_le_mul_of_nonneg_left (H φ μ hφ hμ u hu z).2 (sq_nonneg _)).trans_eq (by ring)
-  have hFint : ∫ q, F q ∂volume.prod volume ≤ C₁ * ∫ z, b z ^ 2 * massRadius μ z ^ 2 := by
-    rw [integral_prod _ hFi, ← integral_const_mul]
-    refine integral_mono hFi.integral_prod_left (hbρ.const_mul _) fun z ↦ ?_
-    simp only [hF]
-    rw [integral_const_mul]
-    exact (mul_le_mul_of_nonneg_left (H φ μ hφ hμ u hu z).2 (sq_nonneg _)).trans_eq (by ring)
-  have hsymm (z w : ℂ) : ‖corr u w z‖ = ‖corr u z w‖ := by
-    rw [← conj_corr u z w, RCLike.norm_conj]
+  obtain ⟨hFi, hFint⟩ := integrable_sq_mul_norm_corr hc hcorr hbρ (H φ μ hφ hμ u hu)
   have hGi : Integrable (fun q ↦ F q + F q.swap) (volume.prod volume) := hFi.add hFi.swap
   have hGint : ∫ q, F q + F q.swap ∂volume.prod volume ≤
       2 * (C₁ * ∫ z, b z ^ 2 * massRadius μ z ^ 2) := by
@@ -473,7 +442,7 @@ theorem variance_integral_zeroMeasure_le (Cd : ℝ≥0) (C c ε : ℝ) : ∃ C' 
     have hbb : |b z| * |b w| ≤ (b z ^ 2 + b w ^ 2) / 2 := by
       rw [← sq_abs (b z), ← sq_abs (b w)]
       nlinarith [sq_nonneg (|b z| - |b w|)]
-    simp only [hF, hsymm z w]
+    simp only [hF, norm_corr_comm u z w]
     rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_of_nonneg hd0]
     refine (mul_le_mul hbb hd hd0 (by positivity)).trans_eq ?_
     ring

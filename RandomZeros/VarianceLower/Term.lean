@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RandomZeros.VarianceLower.Correlation
+public import RandomZeros.MeanVariance
 import RandomZeros.VarianceLower.Positivity
 
 /-!

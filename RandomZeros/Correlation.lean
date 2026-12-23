@@ -5,14 +5,14 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RandomZeros.MeanVariance
+public import RandomZeros.System
 
 /-!
 # Facts on the normalized correlation
 
 Symmetry and continuity of `|θ|`, the integrability of `h(z)² |θ(z, w)|`, and the
 decomposition of a quadratic form with a symmetric kernel into a diagonal term and a difference
-term.  They are used for the lower bound of the variance and for the asymptotic normality.
+term.  They are used for the bounds of the variance and for the asymptotic normality.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -22,11 +22,13 @@ public section
 
 namespace RandomZeros
 
+/-- The normalized correlation is Hermitian. -/
+theorem conj_corr (u : ℕ → ℂ → ℂ) (z w : ℂ) : conj (corr u z w) = corr u w z := by
+  rw [corr, corr, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
+
 /-- The modulus of the normalized correlation is symmetric. -/
 theorem norm_corr_comm (u : ℕ → ℂ → ℂ) (z w : ℂ) : ‖corr u w z‖ = ‖corr u z w‖ := by
-  have : corr u w z = conj (corr u z w) := by
-    rw [corr, corr, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
-  rw [this, RCLike.norm_conj]
+  rw [← conj_corr u z w, RCLike.norm_conj]
 
 /-- `|θ|` is continuous when the kernel does not vanish on the diagonal. -/
 theorem continuous_norm_corr {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u)
