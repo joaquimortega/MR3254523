@@ -13,6 +13,11 @@ public import RandomZeros.VarianceLower
 
 Theorem 1.7 of the paper, for any system with `HasKernelEstimates`.
 
+The condition (4.1) is obtained by splitting the quadratic form of `|θ|²` into a diagonal term,
+of size `1/L`, and a difference term, of size `1/L²`.  The central limit theorem for the integrals
+of `log |f̂|` (`RandomZeros/CLT.lean`) is then applied, and the linear statistics of the zeros
+differ from these integrals by constants.
+
 ## Implementation notes
 
 The proofs follow the written ones.  In the application of the central limit theorem `T = ℂ` and
@@ -251,6 +256,56 @@ private theorem integral_sub_sq_mul_norm_corr_sq_le {u : ℕ → ℂ → ℂ} {a
   rw [integral_add hHi hHs, integral_prod_swap H]
   exact (add_le_add hHint hHint).trans_eq (by ring)
 
+/-- The difference term `(a(z) - a(w))² |θ|²` is integrable if the diagonal term `a(z)² |θ|²`
+is. -/
+private theorem integrable_sub_sq_mul_norm_corr_sq {u : ℕ → ℂ → ℂ} {a : ℂ → ℝ}
+    (hac : Continuous a) (hcorr : Continuous fun p : ℂ × ℂ ↦ ‖corr u p.1 p.2‖)
+    (hGi : Integrable (fun p : ℂ × ℂ ↦ a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2) (volume.prod volume)) :
+    Integrable (fun p : ℂ × ℂ ↦ (a p.1 - a p.2) ^ 2 * ‖corr u p.1 p.2‖ ^ 2)
+      (volume.prod volume) := by
+  refine ((hGi.add hGi.swap).const_mul 2).mono'
+    ((((hac.comp continuous_fst).sub (hac.comp continuous_snd)).pow 2).mul
+      (hcorr.pow 2)).aestronglyMeasurable (.of_forall fun p ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  simp only [Pi.add_apply, Function.comp_apply, Prod.fst_swap, Prod.snd_swap,
+    norm_corr_comm u p.1 p.2]
+  have h1 : (a p.1 - a p.2) ^ 2 ≤ 2 * (a p.1 ^ 2 + a p.2 ^ 2) := by
+    nlinarith [sq_nonneg (a p.1 + a p.2)]
+  exact (mul_le_mul_of_nonneg_right h1 (sq_nonneg _)).trans_eq (by ring)
+
+/-- The diagonal term: if `ρ ≥ ρ₀ / (K √L)` then
+`∬ a(z)² |θ(z, w)|² ≥ (π / (4 C)) K⁻² L⁻¹ ∫ a² ρ₀²`. -/
+private theorem div_le_integral_sq_mul_norm_corr_sq {u : ℕ → ℂ → ℂ} {μ : Measure ℂ} {a ρ₀ : ℂ → ℝ}
+    {C K L : ℝ} (hC : 0 < C) (hK : 0 < K) (hL : 0 < L) (hρ₀ : ∀ z, 0 ≤ ρ₀ z)
+    (hρ0 : ∀ z, 0 < massRadius μ z) (hρ : ∀ z, K⁻¹ * ρ₀ z / √L ≤ massRadius μ z)
+    (hcorr : Continuous fun p : ℂ × ℂ ↦ ‖corr u p.1 p.2‖) (h1θ : ∀ z w, ‖corr u z w‖ ≤ 1)
+    (hint : ∀ z, Integrable fun w ↦ ‖corr u z w‖)
+    (hsub : ∀ z w, 1 - ‖corr u z w‖ ^ 2 ≤ C * qdist μ z w ^ 2)
+    (haρ₀ : Integrable fun z ↦ a z ^ 2 * ρ₀ z ^ 2)
+    (haρ : Integrable fun z ↦ a z ^ 2 * massRadius μ z ^ 2)
+    (hGi : Integrable (fun p : ℂ × ℂ ↦ a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2) (volume.prod volume)) :
+    Real.pi / (4 * C) * (K ^ 2)⁻¹ * (∫ z, a z ^ 2 * ρ₀ z ^ 2) / L ≤
+      ∫ p : ℂ × ℂ, a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2 ∂volume.prod volume := by
+  have h1 : Real.pi / (4 * C) * (∫ z, a z ^ 2 * massRadius μ z ^ 2) ≤
+      ∫ p : ℂ × ℂ, a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2 ∂volume.prod volume := by
+    have key := le_integral_sq_mul_norm_corr_pow (n := 1) hC le_rfl hρ0 hcorr h1θ hint hsub haρ
+      (by rwa [mul_one])
+    rwa [Nat.cast_one, div_one, mul_one] at key
+  have h2 (z : ℂ) : (K ^ 2)⁻¹ * L⁻¹ * (a z ^ 2 * ρ₀ z ^ 2) ≤ a z ^ 2 * massRadius μ z ^ 2 := by
+    have h3 := pow_le_pow_left₀ (by
+      have := hρ₀ z
+      positivity) (hρ z) 2
+    rw [div_pow, mul_pow, inv_pow, Real.sq_sqrt hL.le] at h3
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h3 (sq_nonneg (a z)))
+    ring
+  have h4 : (K ^ 2)⁻¹ * L⁻¹ * (∫ z, a z ^ 2 * ρ₀ z ^ 2) ≤
+      ∫ z, a z ^ 2 * massRadius μ z ^ 2 := by
+    rw [← integral_const_mul]
+    exact integral_mono (haρ₀.const_mul _) haρ h2
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left h4
+    (div_nonneg Real.pi_pos.le (by positivity))).trans h1)
+  ring
+
 /-- Condition (4.1): `∬ |θ|² Δψ Δψ ≥ c / L`. -/
 theorem le_integral_corr_sq_of_isLocallyFlat {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) (hf : IsLocallyFlat μ) (C c ε : ℝ) {ψ : ℂ → ℝ}
@@ -281,137 +336,65 @@ theorem le_integral_corr_sq_of_isLocallyFlat {φ : ℂ → ℝ} {μ : Measure �
   have hKc : IsCompact K := hacs
   have haK (z : ℂ) (hz : z ∉ K) : a z = 0 := image_eq_zero_of_notMem_tsupport hz
   obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn hρc.continuousOn
-  set X := ∫ z, a z ^ 2 * massRadius μ z ^ 2 with hX
+  set X := ∫ z, a z ^ 2 * massRadius μ z ^ 2
   have haρ : Integrable fun z ↦ a z ^ 2 * massRadius μ z ^ 2 :=
     ((hac.pow 2).mul (hρc.pow 2)).integrable_of_hasCompactSupport
       (by rw [sq a]; exact hacs.mul_right.mul_right)
   have hX0 : 0 < X :=
     ((hac.pow 2).mul (hρc.pow 2)).integral_pos_of_hasCompactSupport_nonneg_ne_zero
-      (by rw [sq a]; exact hacs.mul_right.mul_right) 
+      (by rw [sq a]; exact hacs.mul_right.mul_right)
       (fun _ ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _))
       (mul_ne_zero (pow_ne_zero 2 hz₀) (pow_ne_zero 2 (hD.massRadius_pos z₀).ne'))
-  set F₁ : ℝ := Real.pi / (4 * C) * (Cf ^ 2)⁻¹ * X with hF₁
-  have hF₁0 : 0 < F₁ := by
-    exact mul_pos (mul_pos (div_pos Real.pi_pos (by positivity))
-      (inv_pos.2 (pow_pos hCf0 2))) hX0
+  set F₁ : ℝ := Real.pi / (4 * C) * (Cf ^ 2)⁻¹ * X
+  have hF₁0 : 0 < F₁ :=
+    mul_pos (mul_pos (div_pos Real.pi_pos (by positivity)) (inv_pos.2 (pow_pos hCf0 2))) hX0
   set E : ℝ := (A : ℝ) ^ 2 * (M2 * (Cf * M) ^ 4 * volume.real K) with hE
   refine ⟨F₁ / 2, max 1 (2 * E / F₁), half_pos hF₁0, le_max_left _ _, fun L hL u hu ↦ ?_⟩
   have hL1 : 1 ≤ L := (le_max_left _ _).trans hL
   have hL0 : 0 < L := one_pos.trans_le hL1
   have hφL := hφ.scaled hL0
   have hμL := hμd.scaled L
-  have hDL := hφL.isDoublingMeasure hμL
   set ρ : ℂ → ℝ := massRadius (scaled L μ)
-  have hρ0 (z : ℂ) : 0 < ρ z := hDL.massRadius_pos z
+  have hρ0 : ∀ z, 0 < ρ z := (hφL.isDoublingMeasure hμL).massRadius_pos
   have hρL : Continuous ρ := continuous_massRadius _
   have hg := hu.isGAFSystem hφL
   have hKpos (z : ℂ) : 0 < (covKernel u z z).re :=
     (mul_pos (inv_pos.2 hC) (Real.exp_pos _)).trans_le (hu.le_diag z)
   have hcorr := continuous_norm_corr hg hKpos
   have h1θ (z w : ℂ) : ‖corr u z w‖ ≤ 1 := norm_corr_le_one hg.summable z w
-  have hsymm (z w : ℂ) : ‖corr u w z‖ = ‖corr u z w‖ := by
-    have : corr u w z = conj (corr u z w) := by
-      rw [corr, corr, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
-    rw [this, RCLike.norm_conj]
   obtain ⟨C₁, -, H1⟩ := integral_norm_corr_le Cd C c ε
-  have hpow (z w : ℂ) : ‖corr u z w‖ ^ (2 * 1) ≤ ‖corr u z w‖ :=
-    pow_le_of_le_one (norm_nonneg _) (h1θ z w) two_ne_zero
-  set G : ℂ × ℂ → ℝ := fun p ↦ a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2 with hG
-  set D : ℂ × ℂ → ℝ := fun p ↦ (a p.1 - a p.2) ^ 2 * ‖corr u p.1 p.2‖ ^ 2 with hDdef
+  have H := H1 _ _ hφL hμL u hu
+  have haρL : Integrable fun z ↦ a z ^ 2 * ρ z ^ 2 :=
+    ((hac.pow 2).mul (hρL.pow 2)).integrable_of_hasCompactSupport
+      (by rw [sq a]; exact hacs.mul_right.mul_right)
+  set G : ℂ × ℂ → ℝ := fun p ↦ a p.1 ^ 2 * ‖corr u p.1 p.2‖ ^ 2
+  set D : ℂ × ℂ → ℝ := fun p ↦ (a p.1 - a p.2) ^ 2 * ‖corr u p.1 p.2‖ ^ 2
   -- integrability
-  have hGm : Continuous G := ((hac.comp continuous_fst).pow 2).mul (hcorr.pow 2)
-  have hGi : Integrable G (volume.prod volume) := by
-    rw [integrable_prod_iff hGm.aestronglyMeasurable]
-    have hsec (z : ℂ) : Integrable fun w ↦ ‖corr u z w‖ ^ 2 :=
-      (H1 _ _ hφL hμL u hu z).1.mono'
-        ((hcorr.comp (continuous_const.prodMk continuous_id)).pow 2).aestronglyMeasurable
-        (.of_forall fun w ↦ by
-          rw [Real.norm_of_nonneg (by positivity)]
-          exact pow_le_of_le_one (norm_nonneg _) (h1θ z w) two_ne_zero)
-    refine ⟨.of_forall fun z ↦ (hsec z).const_mul (a z ^ 2), ?_⟩
-    have hρa : Integrable fun z ↦ C₁ * (a z ^ 2 * ρ z ^ 2) :=
-      (((hac.pow 2).mul (hρL.pow 2)).integrable_of_hasCompactSupport
-        (by rw [sq a]; exact hacs.mul_right.mul_right)).const_mul _
-    refine hρa.mono' hGm.aestronglyMeasurable.norm.integral_prod_right' (.of_forall fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-    have e (w : ℂ) : ‖G (z, w)‖ = a z ^ 2 * ‖corr u z w‖ ^ 2 :=
-      Real.norm_of_nonneg (by positivity)
-    simp only [e]
-    rw [integral_const_mul]
-    have h1 : ∫ w, ‖corr u z w‖ ^ 2 ≤ C₁ * ρ z ^ 2 :=
-      (integral_mono (hsec z) (H1 _ _ hφL hμL u hu z).1 fun w ↦
-        pow_le_of_le_one (norm_nonneg _) (h1θ z w) two_ne_zero).trans (H1 _ _ hφL hμL u hu z).2
-    exact (mul_le_mul_of_nonneg_left h1 (sq_nonneg _)).trans_eq (by ring)
-  have hGs : Integrable (fun p ↦ G p.swap) (volume.prod volume) := hGi.swap
-  have hDm : Continuous D :=
-    (((hac.comp continuous_fst).sub (hac.comp continuous_snd)).pow 2).mul (hcorr.pow 2)
-  have hDi : Integrable D (volume.prod volume) := by
-    refine ((hGi.add hGs).const_mul 2).mono' hDm.aestronglyMeasurable (.of_forall fun p ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    simp only [hDdef, hG, Pi.add_apply, Prod.fst_swap, Prod.snd_swap, hsymm p.1 p.2]
-    have h1 : (a p.1 - a p.2) ^ 2 ≤ 2 * (a p.1 ^ 2 + a p.2 ^ 2) := by
-      nlinarith [sq_nonneg (a p.1 + a p.2)]
-    exact (mul_le_mul_of_nonneg_right h1 (sq_nonneg _)).trans_eq (by ring)
+  obtain ⟨hFi, -⟩ := integrable_sq_mul_norm_corr hac hcorr haρL H
+  have hGi : Integrable G (volume.prod volume) :=
+    integrable_sq_mul_norm_corr_pow hac hcorr h1θ hFi two_ne_zero
+  have hDi : Integrable D (volume.prod volume) :=
+    integrable_sub_sq_mul_norm_corr_sq hac hcorr hGi
   -- the main term
-  have hmain : F₁ / L ≤ ∫ p, G p ∂volume.prod volume := by
-    have h1 (z : ℂ) : Real.pi / (4 * C) * (a z ^ 2 * ρ z ^ 2) ≤ ∫ w, G (z, w) := by
-      have key := le_integral_norm_corr_pow (C₀ := C) (n := 1) hC (by simp) (hρ0 z)
-        (hcorr.comp (continuous_const.prodMk continuous_id)) (H1 _ _ hφL hμL u hu z).1 (hpow z)
-        fun w ↦ hu.one_sub_le z w
-      rw [Nat.cast_one, div_one, mul_one] at key
-      simp only [hG]
-      rw [integral_const_mul]
-      exact (le_of_eq (by ring)).trans (mul_le_mul_of_nonneg_left key (sq_nonneg (a z)))
-    have h2 (z : ℂ) : (Cf ^ 2)⁻¹ * L⁻¹ * (a z ^ 2 * massRadius μ z ^ 2) ≤ a z ^ 2 * ρ z ^ 2 := by
-      have h3 := pow_le_pow_left₀ (by
-        have := (hD.massRadius_pos z).le
-        positivity) (Hflat L hL1 z).1 2
-      rw [div_pow, mul_pow, inv_pow, Real.sq_sqrt hL0.le] at h3
-      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h3 (sq_nonneg (a z)))
-      ring
-    have hρa : Integrable fun z ↦ a z ^ 2 * ρ z ^ 2 :=
-      ((hac.pow 2).mul (hρL.pow 2)).integrable_of_hasCompactSupport
-        (by rw [sq a]; exact hacs.mul_right.mul_right)
-    have h4 : (Cf ^ 2)⁻¹ * L⁻¹ * X ≤ ∫ z, a z ^ 2 * ρ z ^ 2 := by
-      rw [hX, ← integral_const_mul]
-      exact integral_mono (haρ.const_mul _) hρa h2
-    rw [integral_prod _ hGi]
-    refine le_trans ?_ (integral_mono (hρa.const_mul _) hGi.integral_prod_left h1)
-    rw [integral_const_mul]
-    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h4
-      (div_nonneg Real.pi_pos.le (by positivity)))
-    rw [hF₁]
-    ring
+  have hmain : F₁ / L ≤ ∫ p, G p ∂volume.prod volume :=
+    div_le_integral_sq_mul_norm_corr_sq (ρ₀ := massRadius μ) hC hCf0 hL0
+      (fun z ↦ (hD.massRadius_pos z).le) hρ0 (fun z ↦ (Hflat L hL1 z).1) hcorr h1θ
+      (fun z ↦ (H z).1) (fun z w ↦ hu.one_sub_le z w) haρ haρL hGi
   have hD2 : ∫ p, D p ∂volume.prod volume ≤ 2 * E / L ^ 2 := by
     have hρK : ∀ z ∈ K, ρ z ≤ Cf * M / √L := fun z hz ↦ by
       refine (Hflat L hL1 z).2.trans ?_
       gcongr
       exact (Real.le_norm_self _).trans (hM z hz)
     have h := integral_sub_sq_mul_norm_corr_sq_le (u := u) (a := a) (ρ := ρ) (M := M2)
-      (B := Cf * M / √L) hA hKc haK hcorr h1θ hsymm hM2 (fun z ↦ (hρ0 z).le) hρK
+      (B := Cf * M / √L) hA hKc haK hcorr h1θ (norm_corr_comm u) hM2 (fun z ↦ (hρ0 z).le) hρK
       (Hmom _ _ hφL hμL u hu) hDi
     have e2 : √L ^ 4 = L ^ 2 := by
       rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt hL0.le]
     refine h.trans_eq ?_
     rw [div_pow, e2, hE]
     ring
-  -- the identity
-  have hid : ∫ z, ∫ w, a z * a w * ‖corr u z w‖ ^ 2 =
-      (∫ p, G p ∂volume.prod volume) - (∫ p, D p ∂volume.prod volume) / 2 := by
-    have e : (fun p : ℂ × ℂ ↦ a p.1 * a p.2 * ‖corr u p.1 p.2‖ ^ 2) =
-        fun p ↦ (G p + G p.swap) / 2 - D p / 2 := by
-      funext p
-      simp only [hG, hDdef, Prod.fst_swap, Prod.snd_swap, hsymm p.1 p.2]
-      ring
-    have hGG : Integrable (fun p ↦ (G p + G p.swap) / 2) (volume.prod volume) :=
-      (hGi.add hGs).div_const 2
-    have hi : Integrable (fun p : ℂ × ℂ ↦ a p.1 * a p.2 * ‖corr u p.1 p.2‖ ^ 2)
-        (volume.prod volume) := by
-      rw [e]; exact hGG.sub (hDi.div_const 2)
-    rw [← integral_prod _ hi, e, integral_sub hGG (hDi.div_const 2), integral_div, integral_div,
-      integral_add hGi hGs, integral_prod_swap G]
-    ring
-  rw [hid]
+  have hid := integral_integral_mul_mul_eq_sub (ν := volume) (a := a)
+    (K := fun z w ↦ ‖corr u z w‖ ^ 2) (fun z w ↦ by simp only [norm_corr_comm u z w]) hGi hDi
   have hEF : E / L ^ 2 ≤ F₁ / 2 / L := by
     have h1 : 2 * E ≤ F₁ * L := by
       have := (div_le_iff₀ hF₁0).1 ((le_max_right _ _).trans hL)
@@ -422,6 +405,7 @@ theorem le_integral_corr_sq_of_isLocallyFlat {φ : ℂ → ℝ} {μ : Measure �
     linarith
   have e1 : 2 * E / L ^ 2 = 2 * (E / L ^ 2) := by ring
   have e2 : F₁ / L = 2 * (F₁ / 2 / L) := by ring
+  rw [hid]
   linarith
 
 /-- `∫_K |θ(t, s)| dm(s) ≤ B / L` for a compact set `K` and a locally flat measure. -/
@@ -495,6 +479,66 @@ private theorem lintegral_norm_corr_compact_le {μ : Measure ℂ} {Cd : ℝ≥0}
   rw [e]
   exact div_le_div_of_nonneg_right (by linarith) hL.le
 
+/-- The quadratic form of `|θ|²` for `Θ = Δψ / (2π)` on the support `K` of `Δψ`, as an integral
+over the plane. -/
+private theorem integral_corr_sq_mul_restrict (u : ℕ → ℂ → ℂ) {b : ℂ → ℝ} {K : Set ℂ}
+    (hbK : ∀ z ∉ K, b z = 0) :
+    ∫ t, ∫ s, ‖corr u t s‖ ^ 2 * ((2 * Real.pi)⁻¹ * b t) * ((2 * Real.pi)⁻¹ * b s)
+        ∂volume.restrict K ∂volume.restrict K =
+      (4 * Real.pi ^ 2)⁻¹ * ∫ t, ∫ s, b t * b s * ‖corr u t s‖ ^ 2 := by
+  have hset (g : ℂ → ℝ) (hg : ∀ z ∉ K, g z = 0) : ∫ z in K, g z = ∫ z, g z :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero hg
+  have e1 (t : ℂ) :
+      ∫ s in K, ‖corr u t s‖ ^ 2 * ((2 * Real.pi)⁻¹ * b t) * ((2 * Real.pi)⁻¹ * b s) =
+        (4 * Real.pi ^ 2)⁻¹ * ∫ s, b t * b s * ‖corr u t s‖ ^ 2 := by
+    rw [hset _ fun z hz ↦ by simp [hbK z hz], ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun s ↦ ?_)
+    ring
+  simp only [e1]
+  rw [hset _ fun z hz ↦ by simp [hbK z hz], integral_const_mul]
+
+/-- The standardized linear statistic of the zeros is almost surely the standardized integral of
+`log |f̂| Δψ / (2π)` over the support of `Δψ`: the two variables differ by a constant.  Here `G` is
+any version of the normalized function `f̂`. -/
+private theorem standardized_integral_log_ae_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {u : ℕ → ℂ → ℂ} {a : ℕ → Ω → ℂ} {ψ : ℂ → ℝ} (hg : IsGAFSystem u)
+    (hK : ∀ z, 0 < (covKernel u z z).re) (ha : IsGaussianSeq a P)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ) {G : Ω → ℂ → ℂ}
+    (hG : ∀ᵐ ω ∂P, ∀ z, normGaf u a ω z = G ω z) :
+    let Y : Ω → ℝ := fun ω ↦
+      ∫ t in tsupport (Δ ψ), Real.log ‖G ω t‖ * ((2 * Real.pi)⁻¹ * Δ ψ t)
+    let X : Ω → ℝ := fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)
+    (fun ω ↦ (Y ω - ∫ ω', Y ω' ∂P) / √(variance Y P)) =ᵐ[P]
+      fun ω ↦ (X ω - ∫ ω', X ω' ∂P) / √(variance X P) := by
+  intro Y X
+  set b : ℂ → ℝ := Δ ψ
+  have hbc : Continuous b := (contDiff_laplacian hψ).continuous
+  have hbcs : HasCompactSupport b := hψc.laplacian
+  set k : ℝ := (4 * Real.pi)⁻¹ * ∫ z, b z * Real.log (covKernel u z z).re
+  have hYZ : Y =ᵐ[P] fun ω ↦ (2 * Real.pi)⁻¹ * ∫ z, b z * Real.log ‖normGaf u a ω z‖ := by
+    filter_upwards [hG] with ω hω
+    change ∫ t in tsupport b, Real.log ‖G ω t‖ * ((2 * Real.pi)⁻¹ * b t) = _
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+      simp [image_eq_zero_of_notMem_tsupport hz], ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [hω z]
+    ring
+  have hXY : X =ᵐ[P] fun ω ↦ Y ω + k := by
+    filter_upwards [hYZ, ae_integral_zeroMeasure_gaf hg hK ha hψ hψc] with ω h1 h2
+    rw [h1]
+    exact h2
+  have hYi : Integrable Y P := by
+    have h1 := (integral_mul_log_normGaf hg hK ha hbc hbcs).1
+    exact ((h1.integrable one_le_two).const_mul _).congr hYZ.symm
+  have hmean : ∫ ω, X ω ∂P = (∫ ω, Y ω ∂P) + k := by
+    rw [integral_congr_ae hXY, integral_add hYi (integrable_const _), integral_const]
+    simp
+  have hvar : variance X P = variance Y P := by
+    rw [variance_congr hXY, variance_add_const hYi.aestronglyMeasurable]
+  filter_upwards [hXY] with ω hω
+  rw [hω, hmean, hvar]
+  ring_nf
+
 /-- **Theorem 1.7.**  Asymptotic normality of the smooth linear statistics. -/
 theorem tendstoInDistribution_integral_zeroMeasure {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) (hf : IsLocallyFlat μ) {C c ε : ℝ} {ψ : ℂ → ℝ}
@@ -564,25 +608,12 @@ theorem tendstoInDistribution_integral_zeroMeasure {φ : ℂ → ℝ} {μ : Meas
   have hsup (i : ι) (t : ℂ) :
       ∫⁻ s, ENNReal.ofReal ‖corr (u i) t s‖ ∂ν ≤ ENNReal.ofReal (B / L i) :=
     Hsup (L i) (hL i) _ (u i) (hφ.scaled (hL i)) (hu i) t
-  -- condition (4.1)
-  have hset (g : ℂ → ℝ) (hg : ∀ z ∉ K, g z = 0) : ∫ z, g z ∂ν = ∫ z, g z :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero hg
   have hlow : ∀ᶠ i in l, c₀ / (4 * Real.pi ^ 2 * B) * (B / L i) ≤
       ∫ t, ∫ s, ‖corr (u i) t s‖ ^ 2 * Θ t * Θ s ∂ν ∂ν := by
     filter_upwards [hLl.eventually_ge_atTop L₀] with i hi
-    have h1 := Hlow (L i) hi (u i) (hu i)
-    have e : ∫ t, ∫ s, ‖corr (u i) t s‖ ^ 2 * Θ t * Θ s ∂ν ∂ν =
-        (4 * Real.pi ^ 2)⁻¹ * ∫ t, ∫ s, b t * b s * ‖corr (u i) t s‖ ^ 2 := by
-      have e1 (t : ℂ) : ∫ s, ‖corr (u i) t s‖ ^ 2 * Θ t * Θ s ∂ν =
-          (4 * Real.pi ^ 2)⁻¹ * ∫ s, b t * b s * ‖corr (u i) t s‖ ^ 2 := by
-        rw [hset _ fun z hz ↦ by simp [hΘdef, hbK z hz], ← integral_const_mul]
-        refine integral_congr_ae (.of_forall fun s ↦ ?_)
-        simp only [hΘdef]
-        ring
-      simp only [e1]
-      rw [hset _ fun z hz ↦ by simp [hbK z hz], integral_const_mul]
-    rw [e]
-    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h1 (by positivity))
+    rw [integral_corr_sq_mul_restrict (u i) hbK]
+    refine le_trans (le_of_eq ?_)
+      (mul_le_mul_of_nonneg_left (Hlow (L i) hi (u i) (hu i)) (by positivity))
     field_simp
   have hmain := tendstoInDistribution_integral_log (ν := ν) (Θ := Θ) hΘ hΘM (l := l) (P := P)
     (F := G) hGm (Ξ := fun i ↦ corr (u i)) (fun i t ↦ corr_self (hKpos i t)) hlaw
@@ -591,42 +622,7 @@ theorem tendstoInDistribution_integral_zeroMeasure {φ : ℂ → ℝ} {μ : Meas
       have := Real.pi_pos
       positivity) hlow
   -- the linear statistics differ from the integrals of `log |f̂|` by constants
-  have key (i : ι) : (fun ω ↦ ((∫ t, Real.log ‖G i ω t‖ * Θ t ∂ν) -
-          ∫ ω', (∫ t, Real.log ‖G i ω' t‖ * Θ t ∂ν) ∂P i) /
-        √(variance (fun ω' ↦ ∫ t, Real.log ‖G i ω' t‖ * Θ t ∂ν) (P i))) =ᵐ[P i]
-      fun ω ↦ ((∫ z, ψ z ∂zeroMeasure (gaf (u i) (a i) ω)) -
-          ∫ ω', (∫ z, ψ z ∂zeroMeasure (gaf (u i) (a i) ω')) ∂P i) /
-        √(variance (fun ω' ↦ ∫ z, ψ z ∂zeroMeasure (gaf (u i) (a i) ω')) (P i)) := by
-    set Y : Ω i → ℝ := fun ω ↦ ∫ t, Real.log ‖G i ω t‖ * Θ t ∂ν with hY
-    set X : Ω i → ℝ := fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf (u i) (a i) ω)
-    set k : ℝ := (4 * Real.pi)⁻¹ * ∫ z, b z * Real.log (covKernel (u i) z z).re
-    have hYZ : Y =ᵐ[P i] fun ω ↦
-        (2 * Real.pi)⁻¹ * ∫ z, b z * Real.log ‖normGaf (u i) (a i) ω z‖ := by
-      filter_upwards [hGn i] with ω hω
-      rw [hY]
-      simp only
-      rw [hset _ fun z hz ↦ by simp [hΘdef, hbK z hz], ← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      simp only [hΘdef, hω z]
-      ring
-    have hXY : X =ᵐ[P i] fun ω ↦ Y ω + k := by
-      filter_upwards [hYZ, ae_integral_zeroMeasure_gaf (hC' i) (hKpos i) (ha i) hψ hψc]
-        with ω h1 h2
-      rw [h1]
-      exact h2
-    have hYi : Integrable Y (P i) := by
-      have h1 := (integral_mul_log_normGaf (hC' i) (hKpos i) (ha i) hbc hbcs).1
-      exact ((h1.integrable one_le_two).const_mul _).congr hYZ.symm
-    have hmean : ∫ ω, X ω ∂P i = (∫ ω, Y ω ∂P i) + k := by
-      rw [integral_congr_ae hXY, integral_add hYi (integrable_const _), integral_const]
-      simp
-    have hvar : variance X (P i) = variance Y (P i) := by
-      rw [variance_congr hXY, variance_add_const hYi.aestronglyMeasurable]
-    filter_upwards [hXY] with ω hω
-    change (Y ω - ∫ ω', Y ω' ∂P i) / √(variance Y (P i)) =
-      (X ω - ∫ ω', X ω' ∂P i) / √(variance X (P i))
-    rw [hω, hmean, hvar]
-    ring_nf
+  have key (i : ι) := standardized_integral_log_ae_eq (hC' i) (hKpos i) (ha i) hψ hψc (hGn i)
   refine ⟨fun i ↦ (hmain.forall_aemeasurable i).congr (key i), hmain.aemeasurable_limit, ?_⟩
   refine hmain.tendsto.congr fun i ↦ ?_
   exact Subtype.ext (Measure.map_congr (key i))
