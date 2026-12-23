@@ -23,3 +23,8 @@ Files `RandomZeros/{LogCovariance,MeanVariance}.lean`.
 * `abs_integral_integral_zeroMeasure_sub_le`: `(2π)⁻¹∫ψdμ = (2π)⁻¹∫φΔψ dm` (`weight.integral_mul_laplacian`); difference `= (4π)⁻¹∫Δψ(log K(z,z) - 2φ)`, and `|log K(z,z) - 2φ| ≤ log C`.
 * `integral_norm_corr_le`: `|θ(z,w)| ≤ Ce^{-cd(z,w)^ε}`; `dm = ρ(w)²dσ`; `massRadius_rpow_mul_exp_le` with `s = 2`; `lemma2_7` with `k = 0`.
 * `variance_integral_zeroMeasure_le`: `dilog(|θ|²) ≤ 2|θ|² ≤ 2|θ|`; `|a(z)a(w)| ≤ ½(a(z)²+a(w)²)` and symmetry: `Var ≤ (8π²)⁻¹∫a(z)²(∫|θ(z,w)|dm(w))dm(z) ≤ C∫a²ρ²`.
+
+## Implementation notes
+* SIMPLIFICATION, `covariance_log_norm`: Frullani's formula `log r = ∫₀^∞ (e^{-u} - e^{-ur}) du/u` (integrand of constant sign, so Fubini applies) and `E e^{-u|X|²-v|Y|²} = ((1+u)(1+v) - uv|θ|²)⁻¹`; the geometric series, integrated term by term, gives `∑|θ|^{2n}/n²`.
+  No circle average, no `Var log|ξ|²`, no limit for `|θ| → 1`.
+* `integral_log_norm_stdComplexGaussian`: derivative at 0 of `E|z|^s = Γ(1+s/2)`.

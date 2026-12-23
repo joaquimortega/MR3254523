@@ -43,3 +43,4 @@ Proof of Theorem 1.8: `ζ₀` must be `z₀`. p. 775: the integration variable i
 3. **Lemma 5.2, first part.** The covariance matrix of the values at the separated points has determinant `≥ 2^{-N}` (Gershgorin), so the density of the vector is bounded and there is no need of `B⁻¹ξ`.
 4. **Proposition 2.13 (d)** follows from `1-|θ(z,w)|² ≤ C|z-w|²/ρ(z)²`, an extremal problem.
 5. **Appendix.** `Γ(s+1,X) ≤ 2^{s+1}e^{-X/2}Γ(s+1)` and `x^s ≤ e^xΓ(s+1)` replace Stirling's formula and the asymptotics of the Mittag-Leffler function.
+6. **Covariance of `log|ξ|` and `log|η|`** (quoted in the paper from Sodin–Tsirelson, Shiffman–Zelditch, Nazarov–Sodin): Frullani's formula and `E e^{-u|ξ|²-v|η|²} = ((1+u)(1+v)-uv|θ|²)⁻¹` give `¼∑|θ|^{2n}/n²` by expanding a geometric series, without Hermite or Laguerre polynomials (module M05).
