@@ -33,3 +33,9 @@ Files `RandomZeros/GAF/{Law,Zeros}.lean`. Tau Ceti: `Probability/Distributions/G
   Case `W ≡ 0`: `(f₀/uₙ)' = 0` where `uₙ ≠ 0`, so `f₀ = c uₙ` with `c = f₀(z₁)/uₙ(z₁)` for a fixed `z₁` with `uₙ(z₁) ≠ 0`; then `aₙ = -c`, probability 0 again. (Only `K(z,z) > 0` is used. On `W ≡ 0`, `f₀ = c uₙ` near `z₁` and then everywhere by the identity theorem.)
   Independence of `aₙ` and `(a_m)_{m≠n}`: `iIndepFun.indepFun_set`-type lemmas. Measurability for Fubini: condition on `f₀`: the law of (coefficients `x = (a_m)_{m≠n}`, `y = aₙ`) is a product `P₀ × γ`. Let `F(x,y,z) = f₀(x,z)+y uₙ(z)`, `K_{j,k} = closedBall 0 j ∩ {|uₙ| ≥ 1/k}` (compact).
   `E = {(x,y) : ∃ z, uₙ(z) ≠ 0 ∧ F = 0 ∧ F' = 0} = ⋃_{j,k}{inf_{z∈K_{j,k}}(|F|+|F'|) = 0}`, and the infimum over a compact set of a function continuous in `z` is an infimum over a countable dense subset, so `E` is measurable. `(P₀×γ)(E) = ∫γ(E_x)dP₀(x) = 0`.
+
+## Implementation notes
+* The maximal inequality is Tau Ceti's Lévy–Ottaviani inequality (`IndependentSeries/LevyOttaviani`).
+* SIMPLIFICATION: `Δ log|f| = 2π∑δ_a` is `AnalysisToolkit.isWeakLogModulus_log_norm`; no factorization of `f`.
+* SIMPLIFICATION, `ae_deriv_ne_zero`: the measurable set that contains the bad pairs is described by the values on a countable dense set.
+* `aemeasurable_zeroMeasure`: the cutoffs are `smoothTransition (k·φ)`, `φ` smooth with support exactly `U`.
