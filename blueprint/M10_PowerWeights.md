@@ -18,3 +18,4 @@ All seven statements are proved in `RandomZeros/PowerWeights.lean`. Black boxes 
 * SIMPLIFICATION (dilations): for `‖c‖ = L^{1/α}` the map `z ↦ cz` preserves measure from `σ_L` to `σ` (`measurePreserving_mul`). With `L = 1` this is rotation invariance. Orthonormality and completeness are proved for `L = 1` and transported.
 * SIMPLIFICATION (decay): `|K_L|²` is bounded by Fatou's lemma and orthogonality of the partial sums, so only an inequality is needed (`lintegral_norm_tsum_sq_le`). Each term is at most `2C³e^{-X/4}(ex)^{βn}/Γ(βn+1)` in both ranges of `n` (`term_bound`),
   so the total is `≤ C' e^{-X/4+2ex}`, and `R'^α ≥ 4(C+1+2e r₀^α)`. The factor `e^{-2Lφ(z)}` is bounded by `1`.
+* Files after the quality pass: `PowerWeights/Gamma` (Gamma and Mittag-Leffler inequalities), `/Scaling` (measure, radius, dilations; `measurePreserving_mul`), `/Norms` (norms of the monomials), `/Basis`; the fast decay is in `PowerWeights.lean`.
