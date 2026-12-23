@@ -90,13 +90,17 @@ theorem norm_corr_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w :
     ‖corr u z w‖ ≤ 1 := by
   sorry
 
-theorem corr_self (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {z : ℂ}
-    (hz : 0 < (covKernel u z z).re) : corr u z z = 1 := by
+theorem corr_self {z : ℂ} (hz : 0 < (covKernel u z z).re) : corr u z z = 1 := by
   sorry
 
 /-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite. -/
 theorem posSemidef_corr (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
     (z : ι → ℂ) : (Matrix.of fun i j ↦ corr u (z i) (z j)).PosSemidef := by
+  sorry
+
+/-- The matrix `(K(zᵢ, zⱼ))` is positive semidefinite. -/
+theorem posSemidef_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
+    (z : ι → ℂ) : (Matrix.of fun i j ↦ covKernel u (z i) (z j)).PosSemidef := by
   sorry
 
 /-- The kernel is analytic in the first variable. -/

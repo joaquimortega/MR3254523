@@ -14,15 +14,13 @@ public import MarcoMassanedaOrtega.Examples
 Appendix A of the paper.
 -/
 
-open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
 open WeightedFock
 open scoped ENNReal NNReal ComplexConjugate Laplacian
 
 public section
 
 namespace RandomZeros
-
-universe v
 
 /-- The incomplete Gamma function: `∫_X^∞ u^s e^{-u} du ≤ 2^{s+1} e^{-X/2} Γ(s + 1)`. -/
 theorem integral_Ioi_rpow_mul_exp_neg_le {s X : ℝ} (hs : 0 ≤ s) (hX : 0 ≤ X) :

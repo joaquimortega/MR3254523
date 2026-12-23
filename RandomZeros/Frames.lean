@@ -85,6 +85,20 @@ theorem IsFockFrame.isFockExpansion (Cd : ℝ≥0) (Cs : ℝ) : ∃ B : ℝ, 1 �
     ∀ u : ℕ → ℂ → ℂ, IsFockFrame φ μ u Cs → IsFockExpansion φ μ u B := by
   sorry
 
+/-- Proposition 2.12: the canonical dual frame `kt n = S⁻¹ (k n)`, with `S f = ∑ₙ ⟨f, k n⟩ k n`. -/
+theorem exists_canonicalDual {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {K : ℂ → ℂ → ℂ} (hK : IsFockKernel φ μ K) {p : ℕ → ℂ} {Cs : ℝ} (hp : IsSamplingWith φ μ p Cs) :
+    ∃ kt : ℕ → ℂ → ℂ, (∀ n, MemFockSpace φ μ (kt n)) ∧
+      (∀ m z, HasSum (fun n ↦ fockInner φ μ (kt m) (normalizedKernel K (p n)) *
+        normalizedKernel K (p n) z) (normalizedKernel K (p m) z)) ∧
+      (∀ f, MemFockSpace φ μ f → ∀ z,
+        HasSum (fun n ↦ fockInner φ μ f (kt n) * normalizedKernel K (p n) z) (f z)) ∧
+      ∀ w, MemFockSpace φ μ (fun z ↦ covKernel (fun n ↦ normalizedKernel K (p n)) z w) ∧
+        ∀ f, MemFockSpace φ μ f →
+          HasSum (fun n ↦ fockInner φ μ f (kt n) * conj (fockInner φ μ
+            (fun z ↦ covKernel (fun n ↦ normalizedKernel K (p n)) z w) (kt n))) (f w) := by
+  sorry
+
 /-- The size of the elements of a frame: `|k_{pₙ}(z)| ≤ C e^{φ(z)} e^{-d(z, pₙ)^ε}`. -/
 theorem norm_normalizedKernel_le (Cd : ℝ≥0) : ∃ C ε : ℝ, 0 < C ∧ 0 < ε ∧ ε < 1 ∧
     ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →

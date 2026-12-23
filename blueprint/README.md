@@ -13,7 +13,7 @@ The `.lean` files of `RandomZeros/` are the source of the statements; the docume
 | M06 | `VarianceLower` | Theorem 1.3 (lower) | M05 |
 | M07 | `CLT`, `Normality` | Theorem 4.1 (corrected), Theorem 1.7 | M05, M06 |
 | M08 | `LargeDeviations` | §5; it also gives Theorem 1.8 | M03, M04, M06 (`massRadius_scaled_bounds`) |
-| M09 | `HoleFrames` | §7 | M03, M04, M06 (`massRadius_scaled_bounds`) |
+| M09 | `HoleFrames` | §7, Theorem 1.9 (a), (b) in `Main` | M03, M04, M06 (`massRadius_scaled_bounds`) |
 | M10 | `PowerWeights` | Appendix A | M03 |
 
 Nothing is quoted without proof. The theorem of Beurling type (Theorem 2.11) is only quoted in the paper, and is not used.

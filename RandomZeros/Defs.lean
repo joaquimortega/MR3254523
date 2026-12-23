@@ -42,7 +42,8 @@ def IsLocallyFlat (μ : Measure ℂ) : Prop :=
 
 /-! ### The Fock space -/
 
-/-- `f` belongs to the Fock space `F²_φ`: it is entire and `∫ |f|² e^{-2φ} dm / ρ² < ∞`. -/
+/-- `f` belongs to the Fock space `F²_φ`: it is entire and `∫ |f|² e^{-2φ} dm / ρ² < ∞`.  (The paper
+first defines the space with `dμ` in place of `dm / ρ²`, and then uses the norm of `dm / ρ²`.) -/
 def MemFockSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (f : ℂ → ℂ) : Prop :=
   Differentiable ℂ f ∧ MemLp (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) 2 (sigmaMeasure μ)
 
@@ -98,7 +99,7 @@ def covKernel (u : ℕ → ℂ → ℂ) (z w : ℂ) : ℂ :=
 /-- **Definition 2.14.**  The kernels `K L` of the spaces `F²_{Lφ}` have *fast `L²` off-diagonal
 decay*: for all `C, r > 0` and `z₀` there is `R` such that, for `L` large,
 `e^{-2Lφ(z)} ∫_{ℂ ∖ D^R(z₀)} |K_L(z, ζ)|² e^{-2Lφ(ζ)} dm(ζ) / ρ_L(ζ)² ≤ e^{-CL}` for `z ∈ D^r(z₀)`.
-In the paper `R` does not depend on `z₀`; the condition here is weaker. -/
+In the paper `R` and the threshold for `L` do not depend on `z₀`; the condition here is weaker. -/
 def HasFastDecay (φ : ℂ → ℝ) (μ : Measure ℂ) (K : ℝ → ℂ → ℂ → ℂ) : Prop :=
   ∀ C r : ℝ, 0 < C → 0 < r → ∀ z₀ : ℂ, ∃ R L₀ : ℝ, 0 < R ∧ 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L →
     ∀ z ∈ rhoBall μ z₀ r,

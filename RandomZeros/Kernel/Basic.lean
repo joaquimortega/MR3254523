@@ -39,10 +39,6 @@ theorem _root_.MMO.IsDoublingWith.scaled {Cd : ℝ≥0} (h : IsDoublingWith μ C
     IsDoublingWith (scaled L μ) Cd :=
   isDoublingWith_smul h _
 
-theorem exists_isDoublingMeasure (hφ : IsDoublingWeight φ μ) :
-    ∃ Cd : ℝ≥0, IsDoublingMeasure μ Cd := by
-  sorry
-
 theorem massRadius_pos (hφ : IsDoublingWeight φ μ) (z : ℂ) : 0 < massRadius μ z := by
   sorry
 
@@ -105,11 +101,11 @@ theorem existsUnique_isFockKernel' (hφ : IsDoublingWeight φ μ) :
     ∃! K : ℂ → ℂ → ℂ, IsFockKernel φ μ K := by
   sorry
 
-theorem IsFockKernel.conj_symm (hφ : IsDoublingWeight φ μ) (hK : IsFockKernel φ μ K) (z w : ℂ) :
+theorem IsFockKernel.conj_symm (hK : IsFockKernel φ μ K) (z w : ℂ) :
     conj (K z w) = K w z := by
   sorry
 
-theorem IsFockKernel.self_eq (hφ : IsDoublingWeight φ μ) (hK : IsFockKernel φ μ K) (w : ℂ) :
+theorem IsFockKernel.self_eq (hK : IsFockKernel φ μ K) (w : ℂ) :
     K w w = (fockNormSq φ μ (fun z ↦ K z w) : ℂ) := by
   sorry
 
